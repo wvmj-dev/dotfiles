@@ -7,7 +7,7 @@
 // scripts/16-loginLayout.sh sets in GDM's dconf database.
 //
 // GNOME Shell has no layout settings for the login screen, so this relies on internals of its
-// login dialog (Main.screenShield._dialog._userSelectionBox, the same in GNOME 48 to 50). When
+// login dialog (Main.screenShield._dialog._userSelectionBox, the same in GNOME 48 to 51). When
 // they are missing, the extension does nothing and the default login screen stays.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
