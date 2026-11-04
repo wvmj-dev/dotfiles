@@ -63,9 +63,24 @@ metadata_version() {
     python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("version", 0))' "$1" 2> /dev/null || echo 0
 }
 
-# Your own extensions, not on extensions.gnome.org: built with the project's 'make install'
-# from the clone that 01-setupEnv.sh makes (GITHUB_USER), never downloaded here.
-declare -A own_extensions=(["hide-cursor-drops@wender13.github.io"]="$HOME/Dev/linux_projects/gnome/extensions/hide_cursor")
+# Your own extensions, not on extensions.gnome.org: built with the project's './build.sh install'
+# (or 'make install') from the clone that 01-setupEnv.sh makes (GITHUB_USER), never downloaded here.
+OWN_DIR="$HOME/Dev/linux_projects/gnome/extensions"
+declare -A own_extensions=(
+    ["hide-cursor-drops@wvmj-dev.github.io"]="$OWN_DIR/hide_cursor"
+    ["fast-gnome-menu@wvmj-dev.github.io"]="$OWN_DIR/fast-gnome-menu"
+    ["edit-topbar@wvmj-dev.github.io"]="$OWN_DIR/edit-topbar"
+)
+
+# Copies of an own extension installed under an earlier UUID (same name before the '@', an
+# older GitHub domain). GNOME would load both, so they are replaced by the current UUID.
+previous_uuids() {
+    local uuid=$1 dir
+    for dir in "$HOME/.local/share/gnome-shell/extensions/${uuid%%@*}@"*; do
+        [ -d "$dir" ] && [ "$(basename "$dir")" != "$uuid" ] && basename "$dir"
+    done
+    return 0
+}
 
 dnf_packages=()
 ego_extensions=()
@@ -152,18 +167,39 @@ fi
 
 for uuid in "${own_missing[@]}"; do
     src="${own_extensions[$uuid]}"
-    if [ ! -f "$src/Makefile" ]; then
+    if [ -f "$src/build.sh" ]; then
+        build=(bash "$src/build.sh" install)
+    elif [ -f "$src/Makefile" ]; then
+        build=(make -C "$src" install)
+        ensure_command make
+    else
         echo -e "${C_YELLOW}Skipping $uuid: no clone at $src. Run 01-setupEnv.sh with GITHUB_USER set first.${C_RESET}"
         continue
     fi
-    ensure_command make
+    mapfile -t previous < <(previous_uuids "$uuid")
+    if [ ${#previous[@]} -gt 0 ] && only_missing; then
+        keep_existing "$uuid under its earlier UUID (${previous[*]})"
+        continue
+    fi
     ensure_command msgfmt gettext gettext
     ensure_command glib-compile-schemas libglib2.0-bin glib2
     echo "Installing $uuid from $src..."
-    if ! make -C "$src" install; then
+    if ! "${build[@]}"; then
         echo -e "${C_RED}Could not build $uuid from $src.${C_RESET}" >&2
         failed+=("$uuid")
+        continue
     fi
+    # A clone still on an earlier UUID builds that one instead: nothing is removed then
+    if ! extension_installed "$uuid"; then
+        echo -e "${C_RED}$src did not install $uuid (an older clone with another UUID?). Update the clone and rerun.${C_RESET}" >&2
+        failed+=("$uuid")
+        continue
+    fi
+    # The settings live in the extension's schema, not under the UUID, so they carry over
+    for old in "${previous[@]}"; do
+        echo "Removing $old (replaced by $uuid)..."
+        rm -rf "${HOME:?}/.local/share/gnome-shell/extensions/$old"
+    done
 done
 
 # ─── Extension data files ─────────────────────────────────────────────────────

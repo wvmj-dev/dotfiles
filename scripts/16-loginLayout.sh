@@ -5,7 +5,7 @@
 # BETA_FUNCTION: Tela inicial do login (lista de usuarios) com hora e data em um de oito layouts: painel cobrindo metade da tela (panel-right, panel-left), cartao numa das metades (card-right, card-left), faixa num terco da tela (band-bottom, band-top) ou so o relogio acima ou abaixo do usuario (clock-above, clock-below). O relogio do topo some enquanto a lista aparece; a etapa da senha continua a padrao do GNOME.
 # BETA_FUNCTION: Cada escolha vem da opcao na linha de comando (--layout, --style, --blur, --darkness; --help lista todas), senao do .env, senao de um menu numerado no terminal (Enter mantem o valor atual; no ./app.sh --all nao pergunta), senao do valor ja instalado.
 # BETA_FUNCTION: Painel, cartao e faixa podem ser de vidro (LOGIN_PANEL_STYLE=glass: desfoca o que esta atras, com LOGIN_PANEL_BLUR de 0 a 100) ou solidos (solid); LOGIN_PANEL_DARKNESS (0 a 100) diz o quanto escurecem. Padrao na primeira vez: panel-right, glass, 40 e 45.
-# BETA_DOES: Instala com sudo a extensao login-layout@wender13.github.io (style/gnome/gdm-extension, com o schema compilado por glib-compile-schemas) em /usr/share/gnome-shell/extensions, com "session-modes": ["gdm"], o que a faz rodar so na tela de login.
+# BETA_DOES: Instala com sudo a extensao login-layout@wvmj-dev.github.io (style/gnome/gdm-extension, com o schema compilado por glib-compile-schemas) em /usr/share/gnome-shell/extensions, com "session-modes": ["gdm"], o que a faz rodar so na tela de login. Uma copia com um UUID anterior (login-layout@ com outro dominio) e removida.
 # BETA_DOES: Ativa a extensao e grava o layout no banco dconf do GDM (enabled-extensions e org/gnome/shell/extensions/login-layout em /etc/dconf/db/gdm.d/96-dotfiles-login-layout com dconf update; no Debian, em /usr/share/gdm/dconf com generate-config). Nenhum arquivo de pacote e alterado.
 # BETA_DOES: A extensao desloca a lista de usuarios (translation_x/translation_y), poe hora e data atras do dialogo (para os botoes do GNOME ficarem por cima), aplica o Shell.BlurEffect no modo BACKGROUND no vidro e esconde o relogio do painel, usando objetos internos do dialogo de login (Main.screenShield._dialog._userSelectionBox).
 # BETA_RISK: Esses objetos internos podem mudar entre versoes do GNOME Shell: se sumirem, a extensao nao faz nada e a tela fica a padrao; um erro nela faz o GNOME desativa-la, sem impedir o login. Ela declara as versoes 48 a 50 e o GNOME a ignora nas outras.
@@ -20,9 +20,18 @@ source "$SCRIPT_DIR/lib.sh"
 detect_distro
 load_env
 
-UUID="login-layout@wender13.github.io"
+UUID="login-layout@wvmj-dev.github.io"
 SOURCE="$DOTFILES_DIR/style/gnome/gdm-extension/$UUID"
 TARGET="/usr/share/gnome-shell/extensions/$UUID"
+
+# Copies installed under an earlier UUID (same name, an older GitHub domain)
+previous_targets() {
+    local dir
+    for dir in "/usr/share/gnome-shell/extensions/${UUID%%@*}@"*; do
+        [ -d "$dir" ] && [ "$dir" != "$TARGET" ] && echo "$dir"
+    done
+    return 0
+}
 
 # "name|description", in menu order: the same choices as the extension's settings schema
 LAYOUTS=(
@@ -113,7 +122,8 @@ GDM_SETTINGS="$GDM_DIR/96-dotfiles-login-layout"
 # ─── Undo ─────────────────────────────────────────────────────────────────────
 if [ "$RESTORE" -eq 1 ]; then
     print_header "Removing the login screen layout"
-    if [ ! -e "$TARGET" ] && [ ! -f "$GDM_SETTINGS" ]; then
+    mapfile -t previous < <(previous_targets)
+    if [ ! -e "$TARGET" ] && [ ! -f "$GDM_SETTINGS" ] && [ ${#previous[@]} -eq 0 ]; then
         echo -e "${C_YELLOW}The login screen layout is not installed: nothing to remove.${C_RESET}"
         exit 0
     fi
@@ -121,9 +131,11 @@ if [ "$RESTORE" -eq 1 ]; then
         sudo rm -f "$GDM_SETTINGS"
         gdm_dconf_update "$GDM_DIR"
     fi
-    if [ -e "$TARGET" ]; then
-        sudo rm -rf -- "$TARGET"
-    fi
+    for dir in "$TARGET" "${previous[@]}"; do
+        if [ -e "$dir" ]; then
+            sudo rm -rf -- "$dir"
+        fi
+    done
     echo -e "${C_GREEN}Removed. The login screen is back to the GNOME default the next time it opens.${C_RESET}"
     exit 0
 fi
@@ -246,6 +258,12 @@ else
     sudo cp -R --preserve=mode "$work/$UUID" "$TARGET"
     echo "Installed $UUID in $(dirname "$TARGET")"
 fi
+# The settings file below enables only the current UUID, so an earlier copy would just sit there
+mapfile -t previous < <(previous_targets)
+for dir in "${previous[@]}"; do
+    sudo rm -rf -- "$dir"
+    echo "Removed $(basename "$dir") (replaced by $UUID)"
+done
 
 # ─── Enabled and configured on the login screen ───────────────────────────────
 settings="$work/settings"
