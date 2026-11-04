@@ -179,6 +179,21 @@ else
     echo -e "${C_YELLOW}Antigravity CLI is already installed (it updates itself in the background).${C_RESET}"
 fi
 
+# ─── GNOME Extension Development ──────────────────────────────────────────────
+# What the ./build.sh of your own extensions needs beyond GNOME Shell and gjs: gettext
+# (translations), zip (pack), dbus-daemon (dbus-run-session for 'dev' and 'test') and, from
+# GNOME 49, mutter-devkit (the nested shell of 'dev'; before 49, --nested is built in).
+print_header "Setting up GNOME extension development tools"
+if gnome_only "the GNOME extension development tools"; then
+    EXT_DEV=(gettext zip dbus-daemon)
+    shell_major="$(gnome-shell --version | awk '{ split($3, v, "."); print v[1] }')"
+    if is_dnf && [ "$shell_major" -ge 49 ]; then
+        EXT_DEV+=(mutter-devkit)
+    fi
+    install_missing_packages "${EXT_DEV[@]}"
+    OFFER+=("${EXT_DEV[@]}")
+fi
+
 offer_package_upgrades "09 - pacotes de desenvolvimento" "${OFFER[@]}"
 
 echo -e "${C_GREEN}Dev environments (Rust/Tauri/Python/Node/Claude Code/Antigravity) installed!${C_RESET}"
