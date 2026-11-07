@@ -65,11 +65,11 @@ metadata_version() {
 
 # Your own extensions, not on extensions.gnome.org: built with the project's './build.sh install'
 # (or 'make install') from the clone that 01-setupEnv.sh makes (GITHUB_USER), never downloaded here.
-OWN_DIR="$HOME/Dev/linux_projects/gnome/extensions"
+OWN_DIR="$HOME/dev/linux_projects/gnome/extensions"
 declare -A own_extensions=(
-    ["hide-cursor-drops@wvmj-dev.github.io"]="$OWN_DIR/hide_cursor"
+    ["hide-cursor-drops@wvmj-dev.github.io"]="$OWN_DIR/hide-cursor-animated"
     ["fast-gnome-menu@wvmj-dev.github.io"]="$OWN_DIR/fast-gnome-menu"
-    ["edit-topbar@wvmj-dev.github.io"]="$OWN_DIR/edit-topbar"
+    ["alttab-glide@wvmj-dev.github.io"]="$OWN_DIR/alttab-glide"
 )
 
 # Copies of an own extension installed under an earlier UUID (same name before the '@', an

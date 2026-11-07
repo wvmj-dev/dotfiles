@@ -10,15 +10,14 @@ burn-my-windows@schneegans.github.com
 compiz-alike-magic-lamp-effect@hermes83.github.com
 lockkeys@vaina.lt
 caffeine@patapon.info                                   gnome-shell-extension-caffeine
-CoverflowAltTab@palatis.blogspot.com
 drive-menu@gnome-shell-extensions.gcampax.github.com    gnome-shell-extension-drive-menu
-tilingshell@ferrarodomenico.com
-wack-lockscreen-clock@rinzler69-wastaken.github.com
 copyous@boerdereinar.dev
 wiggly@mojarch
-usb-notify@jiesou.github.io
 appindicatorsupport@rgcjonas.gmail.com                  gnome-shell-extension-appindicator
 hide-cursor-drops@wvmj-dev.github.io
 fast-gnome-menu@wvmj-dev.github.io
-disabled edit-topbar@wvmj-dev.github.io
+alttab-glide@wvmj-dev.github.io
+disabled tilingshell@ferrarodomenico.com
+disabled wack-lockscreen-clock@rinzler69-wastaken.github.com
+disabled usb-notify@jiesou.github.io
 disabled blur-my-shell@aunetx                           gnome-shell-extension-blur-my-shell

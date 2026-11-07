@@ -11,11 +11,11 @@ load_env
 print_header "Setting up Dev folder structure"
 
 # ─── Directory structure ──────────────────────────────────────────────────────
-mkdir -p "$HOME/Dev/linux_projects/gnome/extensions"
-mkdir -p "$HOME/Dev/linux_projects/gnome/grub2"
-mkdir -p "$HOME/Dev/linux_projects/gnome/plymouth"
-mkdir -p "$HOME/Dev/personal_projects"
-mkdir -p "$HOME/Dev/college_projects"
+mkdir -p "$HOME/dev/linux_projects/gnome/extensions"
+mkdir -p "$HOME/dev/linux_projects/gnome/grub2"
+mkdir -p "$HOME/dev/linux_projects/gnome/plymouth"
+mkdir -p "$HOME/dev/personal_projects"
+mkdir -p "$HOME/dev/college_projects"
 
 echo -e "${C_GREEN}Folders created.${C_RESET}"
 
@@ -23,14 +23,14 @@ echo -e "${C_GREEN}Folders created.${C_RESET}"
 print_header "Cloning personal repositories"
 
 # repository name -> clone directory
-declare -A forks=(["grub2-theme"]="$HOME/Dev/linux_projects/gnome/grub2/grub2-theme")
+declare -A forks=(["grub2-theme"]="$HOME/dev/linux_projects/gnome/grub2/grub2-theme")
 if gnome_only "the GNOME extension repositories (hidetopbar, lockkeys and your own extensions)"; then
-    forks["hidetopbar"]="$HOME/Dev/linux_projects/gnome/extensions/hidetopbar"
-    forks["gnome-shell-extension-lockkeys"]="$HOME/Dev/linux_projects/gnome/extensions/gnome-shell-extension-lockkeys"
+    forks["hidetopbar"]="$HOME/dev/linux_projects/gnome/extensions/hidetopbar"
+    forks["gnome-shell-extension-lockkeys"]="$HOME/dev/linux_projects/gnome/extensions/gnome-shell-extension-lockkeys"
     # Your own extensions, not on extensions.gnome.org: 11-gnomeSettings.sh installs them from here
-    forks["hide-cursor-animated"]="$HOME/Dev/linux_projects/gnome/extensions/hide_cursor"
-    forks["fast-gnome-menu"]="$HOME/Dev/linux_projects/gnome/extensions/fast-gnome-menu"
-    forks["edit-topbar"]="$HOME/Dev/linux_projects/gnome/extensions/edit-topbar"
+    forks["hide-cursor-animated"]="$HOME/dev/linux_projects/gnome/extensions/hide-cursor-animated"
+    forks["fast-gnome-menu"]="$HOME/dev/linux_projects/gnome/extensions/fast-gnome-menu"
+    forks["alttab-glide"]="$HOME/dev/linux_projects/gnome/extensions/alttab-glide"
 fi
 
 missing=()

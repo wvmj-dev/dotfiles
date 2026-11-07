@@ -148,7 +148,7 @@ if [ -f "$GRUB_CONF" ]; then
 
     # Custom GRUB theme (cloned by 01-setupEnv.sh). Without arguments its installer
     # opens an interactive dialog, so the options come from GRUB_THEME_ARGS in .env.
-    GRUB_THEME_DIR="$HOME/Dev/linux_projects/gnome/grub2/grub2-theme"
+    GRUB_THEME_DIR="$HOME/dev/linux_projects/gnome/grub2/grub2-theme"
     if [ -z "${GRUB_THEME_ARGS:-}" ]; then
         echo -e "${C_YELLOW}GRUB_THEME_ARGS not set in .env. Skipping custom GRUB theme.${C_RESET}"
     elif [ ! -x "$GRUB_THEME_DIR/install.sh" ]; then
