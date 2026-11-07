@@ -188,19 +188,42 @@ alias zshconfig='${EDITOR:-nano} ~/.zshrc'
 alias zshreload='source ~/.zshrc && echo ".zshrc recarregado"'
 
 # ============================================================
-#  Funções — DNF / atualização do sistema
+#  Funções — pacotes / atualização do sistema (Fedora e Debian)
 # ============================================================
+# O gerenciador é detectado uma vez: dnf (Fedora) ou apt (Debian/Ubuntu).
+# Os atalhos pkg* funcionam nos dois; no Fedora os nomes dnf* continuam valendo.
+if command -v dnf >/dev/null 2>&1; then
+  _PKG_MGR=dnf
+elif command -v apt-get >/dev/null 2>&1; then
+  _PKG_MGR=apt
+else
+  _PKG_MGR=
+fi
 
-# Atualiza tudo: dnf, limpeza, flatpak (se houver) e avisa se precisa reiniciar
+_pkg_unsupported() { echo "Gerenciador de pacotes não suportado (esperado dnf ou apt)."; return 1; }
+
+# Atualiza tudo: pacotes, limpeza, flatpak (se houver) e avisa se precisa reiniciar
 update() {
-  echo "==> Atualizando pacotes (dnf)..."
-  sudo dnf upgrade --refresh -y || return 1
-
-  echo "==> Removendo pacotes órfãos..."
-  sudo dnf autoremove -y
-
-  echo "==> Limpando cache de pacotes..."
-  sudo dnf clean packages
+  case "$_PKG_MGR" in
+    dnf)
+      echo "==> Atualizando pacotes (dnf)..."
+      sudo dnf upgrade --refresh -y || return 1
+      echo "==> Removendo pacotes órfãos..."
+      sudo dnf autoremove -y
+      echo "==> Limpando cache de pacotes..."
+      sudo dnf clean packages
+      ;;
+    apt)
+      echo "==> Atualizando pacotes (apt)..."
+      sudo apt-get update || return 1
+      sudo apt-get full-upgrade -y || return 1
+      echo "==> Removendo pacotes órfãos..."
+      sudo apt-get autoremove --purge -y
+      echo "==> Limpando cache de pacotes..."
+      sudo apt-get autoclean
+      ;;
+    *) _pkg_unsupported; return 1 ;;
+  esac
 
   if command -v flatpak >/dev/null 2>&1; then
     echo "==> Atualizando Flatpaks..."
@@ -209,25 +232,96 @@ update() {
   fi
 
   echo "==> Verificando se é preciso reiniciar..."
-  sudo dnf needs-restarting -r 2>/dev/null || echo "Reinicie o sistema para aplicar as atualizações."
+  case "$_PKG_MGR" in
+    dnf)
+      sudo dnf needs-restarting -r 2>/dev/null || echo "Reinicie o sistema para aplicar as atualizações."
+      ;;
+    apt)
+      if [ -f /var/run/reboot-required ]; then
+        echo "Reinicie o sistema para aplicar as atualizações."
+      elif command -v needrestart >/dev/null 2>&1; then
+        sudo needrestart -r l
+      else
+        echo "Nenhum aviso de reinício (instale 'needrestart' para uma checagem completa)."
+      fi
+      ;;
+  esac
 
   echo "==> Concluído."
 }
 
-# Buscar pacote:            dnfs firefox
-dnfs()    { dnf search "$@"; }
-# Instalar pacote(s):       dnfi vim git
-dnfi()    { sudo dnf install "$@"; }
-# Remover pacote(s):        dnfr vim
-dnfr()    { sudo dnf remove "$@"; }
-# Informações do pacote:    dnfinfo git
-dnfinfo() { dnf info "$@"; }
-# Qual pacote fornece:      dnfp /usr/bin/convert
-dnfp()    { dnf provides "$@"; }
-# Listar instalados:        dnfl [filtro]
-dnfl()    { if [ -n "$1" ]; then dnf list installed | grep -i -- "$1"; else dnf list installed; fi; }
-# Histórico de transações:  dnfh
-dnfh()    { sudo dnf history "$@"; }
+# Buscar pacote:            pkgs firefox
+pkgs() {
+  case "$_PKG_MGR" in
+    dnf) dnf search "$@" ;;
+    apt) apt-cache search -- "$@" ;;
+    *)   _pkg_unsupported ;;
+  esac
+}
+# Instalar pacote(s):       pkgi vim git
+pkgi() {
+  case "$_PKG_MGR" in
+    dnf) sudo dnf install "$@" ;;
+    apt) sudo apt-get install "$@" ;;
+    *)   _pkg_unsupported ;;
+  esac
+}
+# Remover pacote(s):        pkgr vim
+pkgr() {
+  case "$_PKG_MGR" in
+    dnf) sudo dnf remove "$@" ;;
+    apt) sudo apt-get remove "$@" ;;
+    *)   _pkg_unsupported ;;
+  esac
+}
+# Informações do pacote:    pkginfo git
+pkginfo() {
+  case "$_PKG_MGR" in
+    dnf) dnf info "$@" ;;
+    apt) apt-cache show "$@" ;;
+    *)   _pkg_unsupported ;;
+  esac
+}
+# Qual pacote fornece:      pkgp /usr/bin/convert
+# No apt usa o apt-file (busca também em pacotes não instalados) ou, sem ele, o dpkg -S.
+pkgp() {
+  case "$_PKG_MGR" in
+    dnf) dnf provides "$@" ;;
+    apt)
+      if command -v apt-file >/dev/null 2>&1; then
+        apt-file search "$@"
+      else
+        dpkg -S "$@"
+      fi
+      ;;
+    *)   _pkg_unsupported ;;
+  esac
+}
+# Listar instalados:        pkgl [filtro]
+pkgl() {
+  local list
+  case "$_PKG_MGR" in
+    dnf) list="$(dnf list installed)" ;;
+    apt) list="$(dpkg-query -W -f='${Package}\t${Version}\n')" ;;
+    *)   _pkg_unsupported; return 1 ;;
+  esac
+  if [ -n "$1" ]; then printf '%s\n' "$list" | grep -i -- "$1"; else printf '%s\n' "$list"; fi
+}
+# Histórico de transações:  pkgh
+pkgh() {
+  case "$_PKG_MGR" in
+    dnf) sudo dnf history "$@" ;;
+    apt) zcat -f /var/log/apt/history.log* 2>/dev/null | grep -E '^(Start-Date|Commandline):' | ${PAGER:-less} ;;
+    *)   _pkg_unsupported ;;
+  esac
+}
+
+# Nomes antigos (dnf*) no Fedora; no Debian ficam os apt*
+if [ "$_PKG_MGR" = dnf ]; then
+  alias dnfs=pkgs dnfi=pkgi dnfr=pkgr dnfinfo=pkginfo dnfp=pkgp dnfl=pkgl dnfh=pkgh
+elif [ "$_PKG_MGR" = apt ]; then
+  alias apts=pkgs apti=pkgi aptr=pkgr aptinfo=pkginfo aptp=pkgp aptl=pkgl apth=pkgh
+fi
 
 # ============================================================
 #  Funções — Git
