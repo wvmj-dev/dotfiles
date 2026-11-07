@@ -1,7 +1,8 @@
 #!/bin/bash
 # Captures the current GNOME configuration into the repository (style/gnome/):
 #   dconf/*.ini               settings applied by scripts/11-gnomeSettings.sh
-#   extensions.txt            extensions to install (UUID and Fedora package, when one exists)
+#   extensions.txt            extensions to install (UUID and Fedora package, when one exists;
+#                             outside Fedora the package names already recorded are kept)
 #   burn-my-windows/profiles  effect profiles referenced by the extension settings
 #
 # What is kept out of the repository:
@@ -108,7 +109,6 @@ DROP_KEYS+='|org/gnome/shell/extensions/tilingshell/last-version-name-installed'
 DROP_KEYS+='|org/gnome/shell/extensions/hide-cursor-drops/debug'
 DROP_KEYS+='|org/gnome/shell/extensions/just-perfection/support-notifier-showed-version'
 DROP_KEYS+='|org/gnome/shell/extensions/fast-gnome-menu/last-action'
-DROP_KEYS+='|org/gnome/shell/extensions/edit-topbar/known-items'
 DROP_KEYS+='|org/gnome/Ptyxis/window-size'
 DROP_KEYS+='|org/gnome/desktop/peripherals/keyboard/numlock-state'
 DROP_KEYS+='|org/gnome/nautilus/preferences/migrated-gtk-settings'
@@ -170,14 +170,34 @@ export_group apps.ini \
     'org/gnome/Ptyxis(/Shortcuts|/Profiles/[^/]+)?|org/gnome/nautilus/(preferences|list-view|icon-view)|org/gnome/TextEditor'
 
 # ─── Enabled extensions ───────────────────────────────────────────────────────
+# Fedora package names already recorded in extensions.txt. Outside Fedora (Debian, Ubuntu)
+# there is no rpm database to ask, so the recorded names are kept instead of being lost.
+declare -A recorded_package=()
+if [ -f "$GNOME_DIR/extensions.txt" ]; then
+    while read -r first second third; do
+        case "$first" in ''|'#'*) continue ;; esac
+        if [ "$first" = disabled ]; then
+            first=$second
+            second=${third:-}
+        fi
+        if [ -n "${second:-}" ]; then
+            recorded_package["$first"]=$second
+        fi
+    done < "$GNOME_DIR/extensions.txt"
+fi
+
 # Fedora package of an extension, or nothing when it is not packaged
 extension_package() {
     # An empty result just means "not packaged"; '|| true' keeps that from aborting the export.
-    if [ -d "/usr/share/gnome-shell/extensions/$1" ]; then
-        rpm -qf --qf '%{NAME}' "/usr/share/gnome-shell/extensions/$1" 2>/dev/null || true
-    elif command -v dnf5 &>/dev/null; then
-        dnf repoquery --available --qf '%{name}\n' \
-            --whatprovides "/usr/share/gnome-shell/extensions/$1/metadata.json" 2>/dev/null | head -n1 || true
+    if command -v dnf5 &>/dev/null; then
+        if [ -d "/usr/share/gnome-shell/extensions/$1" ]; then
+            rpm -qf --qf '%{NAME}' "/usr/share/gnome-shell/extensions/$1" 2>/dev/null || true
+        else
+            dnf repoquery --available --qf '%{name}\n' \
+                --whatprovides "/usr/share/gnome-shell/extensions/$1/metadata.json" 2>/dev/null | head -n1 || true
+        fi
+    else
+        printf '%s' "${recorded_package[$1]:-}"
     fi
 }
 
@@ -193,16 +213,27 @@ extension_line() {
 }
 
 # A disabled extension is kept in the list when you installed it: it is in your extensions
-# folder, or its Fedora package was installed by you (dnf reason "User"). Extensions that
-# come with the system (GNOME Classic, the Fedora logo) are left out.
+# folder, or its package was installed by you (dnf reason "User", or marked manual by apt).
+# Extensions that come with the system (GNOME Classic, the Fedora logo, Debian's
+# gnome-shell-extensions) are left out.
 user_installed_extension() {
     local package reason
     [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ] && return 0
     [ -d "/usr/share/gnome-shell/extensions/$1" ] || return 1
-    package="$(extension_package "$1")"
-    [ -n "$package" ] || return 1
-    reason="$(dnf repoquery --installed --qf '%{reason}' "$package" 2>/dev/null || true)"
-    [ "$reason" = "User" ]
+    if command -v dnf5 &>/dev/null; then
+        package="$(extension_package "$1")"
+        [ -n "$package" ] || return 1
+        reason="$(dnf repoquery --installed --qf '%{reason}' "$package" 2>/dev/null || true)"
+        [ "$reason" = "User" ]
+    elif command -v dpkg-query &>/dev/null; then
+        # "package: /usr/share/..." or nothing when no package owns the folder
+        package="$(dpkg-query -S "/usr/share/gnome-shell/extensions/$1" 2>/dev/null | head -n1 || true)"
+        package="${package%%:*}"
+        [ -n "$package" ] || return 1
+        apt-mark showmanual "$package" 2>/dev/null | grep -qx "$package"
+    else
+        return 1
+    fi
 }
 
 {
