@@ -9,7 +9,7 @@ O Debian 13 (trixie) ou mais novo, com GNOME, é suportado e validado num contai
 
 ## 2. sudo, Grupos e PATH
 - Quando a instalação define uma senha de root, o primeiro usuário fica fora do grupo `sudo`, e o pacote `sudo` pode nem estar instalado. O módulo 00 resolve com um único `su --login root --command "..."` (a senha de root é pedida uma vez e nunca guardada): instala o `sudo` se faltar e adiciona os grupos `sudo`, `adm` e `systemd-journal`. Ele nunca remove grupos, por isso faz o mesmo nos dois modos.
-- O sudo usa os grupos da sessão: um grupo novo só vale depois de logout e login (ou `newgrp sudo`). O `app.sh --all` checa `has_sudo_access` antes de pedir a senha do sudo; sem acesso, roda o 00 e para, pedindo um novo login.
+- O sudo usa os grupos da sessão: um grupo novo só vale depois de logout e login. Nunca sugira `newgrp sudo` nem `sg sudo`: os dois tornam o `sudo` o grupo primário, e com a `umask 002` do Debian tudo o que os módulos criam fica com grupo `sudo` e escrita para o grupo (aconteceu na primeira instalação real: o oh-my-zsh passou a recusar os autocompletes). O `app.sh --all` checa `has_sudo_access` antes de pedir a senha do sudo; sem acesso, roda o 00 e para, pedindo um novo login.
 - Ferramentas de administração ficam em `/usr/sbin`, fora do PATH de um usuário comum (ex: `plymouth-set-default-theme`). Procure também lá antes de concluir que a ferramenta não existe; senão o módulo cai no caminho errado (aconteceu com o Plymouth).
 - Funções que respondem "sim ou não" (`is_gnome`, `has_sudo_access`) devem ser chamadas dentro de `if` quando o `lib.sh` é carregado num `bash -c`: fora de uma condição, a armadilha de erros do `lib.sh` imprime "[ERRO CRITICO]" para um simples "não".
 

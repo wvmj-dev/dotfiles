@@ -44,6 +44,12 @@ offer_git_updates "Zsh: oh-my-zsh, plugins e tema" \
     "${ZSH_CUSTOM}/plugins/zsh-completions" \
     "${ZSH_CUSTOM}/themes/spaceship-prompt"
 
+# oh-my-zsh refuses the completions when a folder it loads them from is writable by the
+# group or by others (compaudit). A permissive umask (002 on Debian, or a shell started
+# with 'newgrp') creates them that way, so the write bit is removed from every such folder.
+# This only tightens permissions on folders this module installs, so it runs in both modes.
+find "$HOME/.oh-my-zsh" "$ZSH_CUSTOM" -type d -perm /022 -exec chmod g-w,o-w {} +
+
 print_header "Installing Nerd Fonts"
 
 FONT_DIR="$HOME/.local/share/fonts/NerdFonts"

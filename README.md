@@ -41,7 +41,7 @@ $EDITOR .env
 ```
 Se o `./app.sh` der "Permissão negada", rode `bash app.sh` uma vez e escolha o módulo `02` (permissões), ou execute `chmod +x app.sh`.
 
-No Debian, se o seu usuário ainda não tem sudo, comece pelo módulo `00` (ou deixe o `./app.sh --all` chamá-lo): ele pede a senha de **root** uma vez; depois faça logout e login.
+No Debian, se o seu usuário ainda não tem sudo, comece pelo módulo `00` (ou deixe o `./app.sh --all` chamá-lo): ele pede a senha de **root** uma vez; depois faça logout e login. Não use `newgrp sudo` (nem `sg sudo`) no lugar do novo login: os arquivos criados depois ficariam com o grupo `sudo` e editáveis por ele.
 
 ## Configuração (.env)
 O `.env` fica na raiz, é ignorado pelo git e guarda os dados pessoais. Nenhum dado pessoal fica nos scripts.
@@ -72,7 +72,7 @@ No Fedora, inclua `-b` em `GRUB_THEME_ARGS`: o `/boot` é uma partição separad
 cp .env.example .env && $EDITOR .env   # preencha todas as chaves
 ./app.sh --all
 ```
-**No Debian**, se o seu usuário ainda não tem sudo, a primeira execução do `--all` roda só o módulo 00: ele pede a **senha de root** uma vez, instala o `sudo` se faltar e põe você nos grupos `sudo`, `adm` e `systemd-journal`. Faça logout e login e rode `./app.sh --all` de novo. O resto é igual ao Fedora, com as diferenças do Debian tratadas pelos módulos: `contrib` e `non-free` habilitados (o equivalente do RPM Fusion, para codecs e o driver de vídeo da Intel), `tealdeer` no lugar do `tldr`, `splash` na linha de boot para a tela do Plymouth aparecer e o MongoDB do repositório do Debian 12, que roda no 13 (a MongoDB ainda não publica o servidor para o 13).
+**No Debian**, se o seu usuário ainda não tem sudo, a primeira execução do `--all` roda só o módulo 00: ele pede a **senha de root** uma vez, instala o `sudo` se faltar e põe você nos grupos `sudo`, `adm` e `systemd-journal`. Faça logout e login (não `newgrp sudo`) e rode `./app.sh --all` de novo. O resto é igual ao Fedora, com as diferenças do Debian tratadas pelos módulos: `contrib` e `non-free` habilitados (o equivalente do RPM Fusion, para codecs e o driver de vídeo da Intel), `tealdeer` no lugar do `tldr`, `splash` na linha de boot para a tela do Plymouth aparecer e o MongoDB do repositório do Debian 12, que roda no 13 (a MongoDB ainda não publica o servidor para o 13).
 
 - A senha do `sudo` é pedida **uma única vez**, no início, e mantida ativa durante toda a execução. Ao terminar, as credenciais em cache são invalidadas (`sudo -k`).
 - Os módulos rodam em ordem (00 a 14), sem limpar a tela, então a saída de cada um fica no histórico do terminal.
@@ -414,6 +414,7 @@ Transparência sobre tudo o que sai do `$HOME` (no modo completar, do caso de us
 - **"GNOME not detected"**: a sessão gráfica não é o GNOME (ou o GNOME Shell não está instalado), e as etapas do GNOME foram puladas de propósito. Se você está no GNOME, rode de um terminal aberto dentro da sessão.
 - **"No D-Bus session found" nos módulos 11 e 12**: rode a partir de um terminal aberto dentro da sessão do GNOME, não por SSH ou TTY.
 - **"Could not install <extensão> for GNOME Shell N"**: a extensão ainda não tem versão para o seu GNOME (comum logo após uma atualização do Fedora). As configurações são aplicadas mesmo assim; rode o 11 de novo mais tarde.
+- **"[oh-my-zsh] Insecure completion-dependent directories detected"**: pastas da pasta pessoal com o grupo `sudo` e escrita para o grupo, em geral por causa de um `newgrp sudo` antes do `--all`. Num terminal novo, depois de logout e login: `find ~ -xdev -group sudo -exec chgrp -h "$(id -gn)" {} +`, depois `find ~ -xdev -user "$USER" -perm -g+w ! -type l -exec chmod g-w {} +` e `exec zsh`. O módulo 08 já corrige as pastas do oh-my-zsh.
 - **Extensões instaladas mas inativas**: faça logout e login (no Wayland o GNOME só carrega extensões novas ao iniciar a sessão).
 
 ## Estrutura do projeto

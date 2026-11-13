@@ -67,7 +67,10 @@ else
     echo -e "${C_GREEN}Done: $summary.${C_RESET}"
 fi
 
-# Group changes only reach new logins
+# Group changes only reach new logins. 'newgrp' (and 'sg') are not offered: they make the
+# admin group the primary group, so every file the other modules create would belong to it
+# and, with Debian's umask 002, be writable by every member (oh-my-zsh then refuses its
+# completions).
 if ! has_sudo_access; then
-    echo -e "${C_YELLOW}Log out and back in (or run 'newgrp $ADMIN_GROUP' in this terminal) before running the other modules: this session does not have the $ADMIN_GROUP group yet.${C_RESET}"
+    echo -e "${C_YELLOW}Log out and back in before running the other modules: this session does not have the $ADMIN_GROUP group yet.${C_RESET}"
 fi
