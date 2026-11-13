@@ -365,6 +365,9 @@ if [ "$MODE" = "all" ]; then
     fi
 
     HEADLESS=1
+    # Modules skip the choices that would stop an unattended run (the file chooser of the
+    # 12, for example) and keep the current value, with a warning naming the .env key
+    export DOTFILES_RUN_ALL=1
     echo -e "${C_BLUE}${C_BOLD}>> Rodando em Modo Headless (--all)${C_RESET}"
     echo -e "${C_DIM}>> Versoes: $POLICY_LABEL${C_RESET}"
     echo -e "${C_DIM}>> Modo: $CONFIG_LABEL${C_RESET}"

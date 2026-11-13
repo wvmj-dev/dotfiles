@@ -54,8 +54,8 @@ O `.env` fica na raiz, é ignorado pelo git e guarda os dados pessoais. Nenhum d
 | `GRUB_THEME_ARGS` | 10 | Argumentos do instalador do tema GRUB (ex: `-b -t tela -s 1080p`) | Não instala tema no GRUB |
 | `CONFIG_MODE` | todos | O que fazer com o que o sistema já tem: `full` (aplica a configuração do repositório) ou `missing` (só instala e configura o que falta; ver caso de uso 4) | `full` |
 | `UPDATE_POLICY` | todos | O que fazer com o que já está instalado e tem versão nova: `ask`, `update` ou `keep` (ver caso de uso 5) | Menu: `ask`; `--all`: `keep` |
-| `WALLPAPER_IMAGE` | 12 | Imagem do papel de parede (caminho absoluto ou `~/...`) | Abre um seletor de arquivos (Cancelar mantém o atual) |
-| `AVATAR_IMAGE` | 12 | Imagem da foto do usuário (caminho absoluto ou `~/...`) | Abre um seletor de arquivos (Cancelar mantém a atual) |
+| `WALLPAPER_IMAGE` | 12 | Imagem do papel de parede (caminho absoluto ou `~/...`) | Abre um seletor de arquivos (Cancelar mantém o atual); no `--all`, mantém o atual |
+| `AVATAR_IMAGE` | 12 | Imagem da foto do usuário (caminho absoluto ou `~/...`) | Abre um seletor de arquivos (Cancelar mantém a atual); no `--all`, mantém a atual |
 | `LOGIN_BLUR` | 15 (beta) | Raio do desfoque do fundo da tela de login, em pixels (0 a 100; 0 deixa nítido) | Menu para escolher; no `--all`, mantém o atual (primeira vez: `30`) |
 | `LOGIN_DARKNESS` | 15 (beta) | Escurecimento do fundo da tela de login, em % (0 a 90) | Menu; no `--all`, o atual (primeira vez: `35`) |
 | `LOGIN_LAYOUT` | 16 (beta) | Layout da tela inicial do login: `panel-right`, `panel-left`, `card-right`, `card-left`, `band-bottom`, `band-top`, `clock-above` ou `clock-below` (caso de uso 16) | Menu para escolher; no `--all`, mantém o atual (primeira vez: `panel-right`) |
@@ -81,7 +81,7 @@ cp .env.example .env && $EDITOR .env   # preencha todas as chaves
 - Os módulos experimentais (beta) só entram com `./app.sh --all --beta`. Nesse caso, os avisos de risco de todos eles e **uma única confirmação** (digite `sim`) aparecem logo no início, antes da senha do sudo, e o resto roda sozinho. Recusou? A execução segue sem os módulos beta (caso de uso 16).
 - A máquina já está configurada em parte? Use `./app.sh --all --only-missing`: nada é removido e o que você já configurou fica (caso de uso 4).
 - Se um módulo falhar, os seguintes continuam. No fim aparece a lista dos módulos com falha, e o comando sai com código `1` (ou `0` se tudo deu certo).
-- Sem `.env`, o 01 e o 07 fazem perguntas no meio da execução, e o 12 abre o seletor de arquivos para o papel de parede e a foto do usuário (Cancelar mantém os atuais).
+- Sem `.env`, o 01 e o 07 fazem perguntas no meio da execução (Enter pula o 01, que deixa de clonar os repositórios pessoais, e no 07 mantém a identidade já gravada no `~/.gitconfig`). O 12 não abre o seletor de arquivos no `--all`: mantém o papel de parede e a foto atuais e avisa; para escolher, preencha `WALLPAPER_IMAGE` e `AVATAR_IMAGE` ou rode `bash scripts/12-wallpaperAndAvatar.sh` depois.
 - **Log completo** de cada execução em `~/.local/state/dotfiles/logs/setup-<data>.log` (pasta só sua, os 10 mais recentes são mantidos); o caminho aparece no resumo final. Leia com `less -R`. Só a saída é gravada: a senha digitada nunca vai para o log.
 - Depois de terminar, **faça logout e login** (ou reinicie) para aplicar o shell zsh, o grupo `docker` e as fontes.
 

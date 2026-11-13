@@ -100,7 +100,7 @@ O repositório é projetado em torno de um padrão CLI Menu -> Módulo.
 2. Checa se a sessão já pode usar o sudo (`has_sudo_access`). Se não pode (Debian instalado com senha de root), roda só o módulo 00, que pede a senha de root, e para pedindo logout e login. Depois, pede a senha do sudo uma única vez e mantém o timestamp ativo em segundo plano enquanto roda. Ao terminar (inclusive por Ctrl+C), invalida as credenciais em cache (`sudo -k`).
 3. Executa todos os módulos em ordem, sem limpar a tela, preservando a saída de cada um.
 4. A falha de um módulo não interrompe os seguintes. Ao final, lista os módulos que falharam, mostra o caminho do log e sai com código 1 (ou 0 se tudo deu certo).
-5. Sem `.env`, os módulos 01 e 07 perguntam os dados no terminal: o 01 permite pular, o 07 exige os dados. O 12 abre o seletor de arquivos (Cancelar mantém a imagem atual).
+5. Sem `.env`, os módulos 01 e 07 perguntam os dados no terminal: o 01 permite pular, o 07 oferece a identidade já gravada no `~/.gitconfig` (Enter a mantém) e só a exige quando não há nenhuma. O 12 não abre o seletor de arquivos (o `app.sh` exporta `DOTFILES_RUN_ALL=1`): mantém o papel de parede e a foto atuais e avisa qual chave do `.env` falta.
 6. A política de versões padrão é `keep`: só instala o que falta e lista o que tem versão nova. `--all --ask` pergunta uma vez por grupo; `--all --update` atualiza tudo.
 
 ### Modo completar (`--only-missing`)

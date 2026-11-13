@@ -27,12 +27,18 @@ PICTURES_DIR="$(xdg-user-dir PICTURES 2> /dev/null)" || PICTURES_DIR="$HOME"
 
 # Sets CHOSEN_IMAGE to the image to apply, or to nothing when the current one is kept.
 # $1: value from .env, $2: what is being chosen. Without a value in .env, a file chooser
-# opens; without a graphical display, the path is typed in the terminal.
+# opens; without a graphical display, the path is typed in the terminal. $3: the .env key.
 choose_image() {
-    local configured=$1 what=$2 status=0
+    local configured=$1 what=$2 key=$3 status=0
     CHOSEN_IMAGE=""
     if [ -n "$configured" ]; then
         CHOSEN_IMAGE="${configured/#\~/$HOME}"
+        return 0
+    fi
+    # In ./app.sh --all a chooser waiting in the middle of the run looks like a hang, and the
+    # Ctrl+C that follows stops the whole run. Run this module alone to choose.
+    if [ "${DOTFILES_RUN_ALL:-}" = "1" ]; then
+        echo -e "${C_YELLOW}No $key in .env: the $what is not asked in --all. Set it in .env, or run this module alone to choose.${C_RESET}"
         return 0
     fi
     if [ ! -t 0 ]; then
@@ -94,7 +100,7 @@ CHOSEN_IMAGE=""
 if only_missing && [ -n "$(dconf read /org/gnome/desktop/background/picture-uri)" ]; then
     keep_existing "your wallpaper"
 else
-    choose_image "${WALLPAPER_IMAGE:-}" "wallpaper"
+    choose_image "${WALLPAPER_IMAGE:-}" "wallpaper" WALLPAPER_IMAGE
     if [ -z "$CHOSEN_IMAGE" ]; then
         echo -e "${C_YELLOW}Keeping the current wallpaper.${C_RESET}"
     fi
@@ -148,7 +154,7 @@ CHOSEN_IMAGE=""
 if only_missing && [ -n "$icon_file" ] && [ -f "$icon_file" ]; then
     keep_existing "your user picture"
 else
-    choose_image "${AVATAR_IMAGE:-}" "user picture"
+    choose_image "${AVATAR_IMAGE:-}" "user picture" AVATAR_IMAGE
     if [ -z "$CHOSEN_IMAGE" ]; then
         echo -e "${C_YELLOW}Keeping the current user picture.${C_RESET}"
     fi
