@@ -21,14 +21,17 @@ git_username=${GIT_USERNAME:-}
 if only_missing && [ -n "$current_name" ]; then
     git_username="$current_name"
 elif [ -z "$git_username" ]; then
-    read -r -p "Type your git username: " git_username || true
+    # Enter keeps the identity already in ~/.gitconfig (offered in brackets)
+    read -r -p "Type your git username${current_name:+ [$current_name]}: " git_username || true
+    git_username="${git_username:-$current_name}"
 fi
 
 git_email=${GIT_EMAIL:-}
 if only_missing && [ -n "$current_email" ]; then
     git_email="$current_email"
 elif [ -z "$git_email" ]; then
-    read -r -p "Type your git e-mail: " git_email || true
+    read -r -p "Type your git e-mail${current_email:+ [$current_email]}: " git_email || true
+    git_email="${git_email:-$current_email}"
 fi
 
 if [ -z "$git_username" ] || [ -z "$git_email" ]; then

@@ -48,8 +48,8 @@ O `.env` fica na raiz, é ignorado pelo git e guarda os dados pessoais. Nenhum d
 
 | Chave | Usada por | Função | Se estiver vazia |
 | --- | --- | --- | --- |
-| `GIT_USERNAME` | 07 | `git config --global user.name` | Pergunta no terminal |
-| `GIT_EMAIL` | 07 | `git config --global user.email` e comentário da chave SSH | Pergunta no terminal |
+| `GIT_USERNAME` | 07 | `git config --global user.name` | Pergunta no terminal (Enter mantém o atual) |
+| `GIT_EMAIL` | 07 | `git config --global user.email` e comentário da chave SSH | Pergunta no terminal (Enter mantém o atual) |
 | `GITHUB_USER` | 01 | Dono dos repositórios pessoais clonados (hidetopbar, lockkeys, hide-cursor-animated, fast-gnome-menu, alttab-glide, grub2-theme) | Pergunta no terminal (Enter pula) |
 | `GRUB_THEME_ARGS` | 10 | Argumentos do instalador do tema GRUB (ex: `-b -t tela -s 1080p`) | Não instala tema no GRUB |
 | `CONFIG_MODE` | todos | O que fazer com o que o sistema já tem: `full` (aplica a configuração do repositório) ou `missing` (só instala e configura o que falta; ver caso de uso 4) | `full` |
