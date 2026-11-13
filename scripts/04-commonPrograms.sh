@@ -114,6 +114,14 @@ if is_apt; then
     if [ "$GNOME" -eq 1 ]; then
         # The plugin shows Flatpak apps in GNOME Software
         PACKAGES+=(gnome-tweaks gnome-software-plugin-flatpak)
+        # Ptyxis comes with Fedora but not with Debian 13 (gnome-terminal there), and the
+        # keybinding, dock and app settings use it. Ubuntu 24.04 does not have it, and an
+        # unknown name would fail the whole apt transaction.
+        if apt-cache show ptyxis > /dev/null 2>&1; then
+            PACKAGES+=(ptyxis)
+        else
+            echo -e "${C_YELLOW}Ptyxis is not in the apt repositories: Super+T and the dock's terminal will not work until it is installed.${C_RESET}"
+        fi
     fi
     install_missing_packages "${PACKAGES[@]}"
     OFFER+=("${PACKAGES[@]}")
