@@ -59,8 +59,10 @@ if is_apt; then
         if [ "$GNOME" -eq 1 ]; then
             REMOVE+=(yelp gnome-tour malcontent malcontent-gui gnome-contacts simple-scan)
         fi
-        mapfile -t bloatware < <(dpkg-query -W -f='${Package} ${db:Status-Status}\n' "${REMOVE[@]}" 2>/dev/null \
-            | awk '$2 == "installed" { print $1 }')
+        # dpkg-query exits 1 when one of the names is not in the dpkg database (never installed,
+        # or purged by a previous run); that is the expected "not installed" case.
+        mapfile -t bloatware < <({ dpkg-query -W -f='${Package} ${db:Status-Status}\n' "${REMOVE[@]}" 2>/dev/null \
+            || [ $? -eq 1 ]; } | awk '$2 == "installed" { print $1 }')
         removable=()
         for pkg in "${bloatware[@]}"; do
             # grep exits 1 when nothing beyond the list would be removed, which is the good case
