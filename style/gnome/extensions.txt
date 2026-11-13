@@ -17,7 +17,5 @@ appindicatorsupport@rgcjonas.gmail.com                  gnome-shell-extension-ap
 hide-cursor-drops@wvmj-dev.github.io
 fast-gnome-menu@wvmj-dev.github.io
 alttab-glide@wvmj-dev.github.io
-disabled tilingshell@ferrarodomenico.com
-disabled wack-lockscreen-clock@rinzler69-wastaken.github.com
-disabled usb-notify@jiesou.github.io
-disabled blur-my-shell@aunetx                           gnome-shell-extension-blur-my-shell
+usb-notify@jiesou.github.io
+search-bar@wvmj-dev.github.io

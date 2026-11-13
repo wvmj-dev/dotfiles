@@ -70,6 +70,7 @@ declare -A own_extensions=(
     ["hide-cursor-drops@wvmj-dev.github.io"]="$OWN_DIR/hide-cursor-animated"
     ["fast-gnome-menu@wvmj-dev.github.io"]="$OWN_DIR/fast-gnome-menu"
     ["alttab-glide@wvmj-dev.github.io"]="$OWN_DIR/alttab-glide"
+    ["search-bar@wvmj-dev.github.io"]="$OWN_DIR/search-bar"
 )
 
 # Copies of an own extension installed under an earlier UUID (same name before the '@', an

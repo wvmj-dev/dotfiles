@@ -122,7 +122,7 @@ Para máquinas já configuradas em parte. O que cada módulo faz de diferente:
 ## Dependências entre Módulos
 - Todo módulo que usa `sudo` depende do acesso que o 00 garante (no Debian instalado com senha de root, o usuário começa sem sudo). O `--all` checa isso antes de começar.
 - O 13 instala os apps Desktop das CLIs que o 09 instala (`claude` e `agy`); os dois módulos são independentes.
-- O 10 instala o tema GRUB a partir do repositório clonado pelo 01, e o 11 instala as extensões próprias (Hide Cursor Drops, Fast GNOME Menu e Alt Tab Glide) a partir dos clones do 01; sem o clone, o 11 a pula com aviso.
+- O 10 instala o tema GRUB a partir do repositório clonado pelo 01, e o 11 instala as extensões próprias (Hide Cursor Drops, Fast GNOME Menu, Alt Tab Glide e Search Bar) a partir dos clones do 01; sem o clone, o 11 a pula com aviso.
 - O 14 copia para o sistema os temas de ícones e cursores que o 10 instala no `$HOME` e lê as chaves de `style/gnome/dconf/desktop.ini`: uma reexportação do GNOME também atualiza a tela de login (rode o 14 de novo). Uma cópia diferente da do `$HOME` segue a política de versões.
 - O 15 (beta) usa o papel de parede escolhido no 12 (ou o `WALLPAPER_IMAGE`) e combina com o 14, mas não depende dele. Uma atualização do `gnome-shell` devolve o recurso original: rode o 15 de novo.
 - O 16 (beta) usa o formato do relógio que o 14 grava no banco do GDM (24 h, com segundos) e combina com o 14 e o 15, mas não depende deles. O vidro do 16 só aparece com o fundo do 15 atrás (com `LOGIN_BLUR=0`, o papel de parede fica nítido e só o painel desfoca).

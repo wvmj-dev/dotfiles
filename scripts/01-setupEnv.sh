@@ -31,6 +31,7 @@ if gnome_only "the GNOME extension repositories (hidetopbar, lockkeys and your o
     forks["hide-cursor-animated"]="$HOME/dev/linux_projects/gnome/extensions/hide-cursor-animated"
     forks["fast-gnome-menu"]="$HOME/dev/linux_projects/gnome/extensions/fast-gnome-menu"
     forks["alttab-glide"]="$HOME/dev/linux_projects/gnome/extensions/alttab-glide"
+    forks["search-bar"]="$HOME/dev/linux_projects/gnome/extensions/search-bar"
 fi
 
 missing=()
