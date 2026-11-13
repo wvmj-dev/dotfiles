@@ -94,7 +94,7 @@ if is_apt; then
     if is_debian; then
         TLDR="tealdeer"
     fi
-    CLI_TOOLS="zsh git fzf htop bat zoxide $TLDR curl wget"
+    CLI_TOOLS="zsh git gh fzf htop bat zoxide $TLDR curl wget"
     GUI_APPS="vlc tilix gimp obs-studio"
     DEV_TOOLS="make cmake build-essential libssl-dev"
     DATABASES="mariadb-server sqlite3 postgresql"
@@ -167,7 +167,7 @@ elif is_dnf; then
     # ─── Categorias de Pacotes (Fedora) ───
     # Fedora ships Flatpak support inside gnome-software (no separate plugin package).
     # util-linux-script provides 'script', which app.sh uses to log --all runs
-    CLI_TOOLS="zsh git fzf htop bat eza zoxide tldr curl wget util-linux-script"
+    CLI_TOOLS="zsh git gh fzf htop bat eza zoxide tldr curl wget util-linux-script"
     GUI_APPS="vlc tilix gimp obs-studio"
     DEV_TOOLS="make cmake gcc gcc-c++ openssl-devel @development-tools"
     DATABASES="mariadb-server sqlite postgresql-server"
