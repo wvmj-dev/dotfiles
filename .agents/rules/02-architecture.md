@@ -59,7 +59,7 @@ O repositório é projetado em torno de um padrão CLI Menu -> Módulo.
 | `01-setupEnv.sh` | Cria a estrutura `~/dev` e clona os repositórios pessoais: forks e extensão própria do GNOME (só no GNOME) e tema GRUB | não | `GITHUB_USER` |
 | `02-permissions.sh` | Permissão de execução em `app.sh` e nos scripts de `scripts/`, `style/` e `tools/` | não | - |
 | `03-update.sh` | Atualiza sistema e Flatpaks conforme a política de versões; avisa sobre firmware (`fwupdmgr`) e reinício pendente | sim | - |
-| `04-commonPrograms.sh` | Remove o LibreOffice e, no GNOME, o bloatware do GNOME (no apt, só o que não arrasta outros pacotes), habilita RPM Fusion (no Debian, `contrib`/`non-free`), codecs, driver VA-API da GPU (AMD/Intel) e pacotes base (GNOME Tweaks só no GNOME) | sim | - |
+| `04-commonPrograms.sh` | Remove o LibreOffice e, no GNOME, o bloatware do GNOME (no apt, só o que não arrasta outros pacotes), habilita RPM Fusion (no Debian, `contrib`/`non-free`), codecs, driver VA-API da GPU (AMD/Intel) pacotes base (GNOME Tweaks só no GNOME; Ptyxis no GNOME do apt, quando o repositório o tem) e zram (metade da RAM com zstd, prioridade acima da swap em disco, ajustes do kernel em `/etc/sysctl.d/99-zram.conf`) | sim | - |
 | `05-flatpakPrograms.sh` | Aplicativos via Flathub (Extension Manager só no GNOME; atualizações conforme a política de versões) | sim | - |
 | `06-externalRepos.sh` | Repositórios de fornecedores (VSCode, Chrome, MongoDB, Docker) e Docker Desktop; no Debian sem servidor MongoDB publicado (13), usa o build do bookworm | sim | - |
 | `07-gitAndSSH.sh` | Identidade Git global e chave SSH | não | `GIT_USERNAME`, `GIT_EMAIL` |

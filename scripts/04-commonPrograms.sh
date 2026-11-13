@@ -183,6 +183,70 @@ elif is_dnf; then
     OFFER+=("${PACKAGES[@]}")
 fi
 
+# ─── Compressed swap in RAM (zram) ────────────────────────────────────────────
+# Fedora turns zram on by default (zram-generator-defaults); Debian has only the disk swap.
+# Half the RAM as zstd-compressed swap, used before the disk swap (priority 100), which stays
+# as a reserve and for hibernation. The kernel settings are the ones for swap in RAM.
+print_header "Compressed swap in RAM (zram)"
+
+ZRAM_CONF="/etc/systemd/zram-generator.conf"
+ZRAM_SYSCTL="/etc/sysctl.d/99-zram.conf"
+ZRAM_CONF_TEXT='[zram0]
+zram-size = ram / 2
+compression-algorithm = zstd
+swap-priority = 100
+fs-type = swap'
+ZRAM_SYSCTL_TEXT='vm.swappiness = 180
+vm.page-cluster = 0
+vm.watermark_boost_factor = 0
+vm.watermark_scale_factor = 125'
+
+if is_dnf; then
+    install_missing_packages zram-generator
+    OFFER+=(zram-generator)
+else
+    install_missing_packages systemd-zram-generator
+    OFFER+=(systemd-zram-generator)
+fi
+
+# $1: file, $2: content. Writes it only when it differs; in the only-missing mode an existing
+# file is kept. Sets WROTE to 1 when the file was written. (Not a condition itself: set -e
+# does not apply inside an 'if', and a failed write must stop the module.)
+write_system_file() {
+    local content
+    WROTE=0
+    if [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]; then
+        echo -e "${C_YELLOW}$1 already set.${C_RESET}"
+        return 0
+    fi
+    if only_missing && [ -f "$1" ]; then
+        keep_existing "$1"
+        return 0
+    fi
+    content="$(mktemp)"
+    printf '%s\n' "$2" > "$content"
+    sudo install -D -m 0644 "$content" "$1"
+    rm -f "$content"
+    WROTE=1
+    echo "Wrote $1"
+}
+
+write_system_file "$ZRAM_CONF" "$ZRAM_CONF_TEXT"
+if [ "$WROTE" -eq 1 ]; then
+    sudo systemctl daemon-reload
+    if systemctl is-active --quiet systemd-zram-setup@zram0.service; then
+        # Restarting would move everything in zram back to RAM or to disk: the new size and
+        # algorithm apply on the next boot
+        echo -e "${C_YELLOW}zram0 is already in use: the new settings apply after a reboot.${C_RESET}"
+    else
+        sudo systemctl start systemd-zram-setup@zram0.service
+    fi
+fi
+write_system_file "$ZRAM_SYSCTL" "$ZRAM_SYSCTL_TEXT"
+if [ "$WROTE" -eq 1 ]; then
+    sudo sysctl --quiet --load "$ZRAM_SYSCTL"
+fi
+
 # ─── Hardware video acceleration (VA-API) ─────────────────────────────────────
 print_header "Hardware video acceleration"
 ensure_command lspci pciutils pciutils
