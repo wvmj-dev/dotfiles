@@ -1,0 +1,93 @@
+# Umbriel configuration
+# Check edits with `umbriel config validate`.
+# Complete reference: https://docs.noctalia.dev/umbriel/
+
+# ==============================================================================
+# Includes
+[include]
+files = ["keybinds.toml"]
+
+[include.optional]
+files = []
+
+# ==============================================================================
+# General
+[general]
+autostart = ["noctalia"]
+
+# ==============================================================================
+# Appearance
+[appearance.blur]
+radius = 3
+
+# ==============================================================================
+# Input
+[input.keyboard]
+numlock_toggle = true
+
+[input.touchpad]
+natural_scroll = true
+
+[input.mouse]
+natural_scroll = false
+
+[input.cursor]
+hide_timeout_ms = 5000
+theme = "Vimix-cursors"
+size = 24
+
+# ==============================================================================
+# Layout
+[layout]
+extent_presets = [0.333, 0.5, 0.667]
+
+[layout.stacking]
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+
+# ==============================================================================
+# Window rules
+[[window_rule]]
+blur = true
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_maximize = false
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+[[window_rule]]
+match.title = "^notificationtoasts_.+_desktop"
+default_position = { x = 0, y = 0, anchor = "bottom_right" }
+default_focused = false
+default_pinned = true
+
+# ==============================================================================
+# Layer rules
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$"
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$"
+blur_optimized = false
+
+# ==============================================================================
+# Overview / Hot corners
+[hot_corners.top_left]
+enabled = true
+delay_ms = 500
+action = "overview-open"

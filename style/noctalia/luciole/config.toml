@@ -1,0 +1,10 @@
+[appearance]
+icon_theme = "Tela-circle-dark"
+dark_mode = true
+
+[colors]
+background = "#212121"
+surface = "#2c2c2c"
+sidebar = "#1e1e1e"
+accent = "#5294e2"
+text = "#f5f5f5"

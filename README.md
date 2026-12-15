@@ -125,6 +125,7 @@ bash scripts/05-flatpakPrograms.sh
 | Tela de login sem risco (escura, seus ícones, sem logo) | `bash scripts/14-loginScreen.sh` | copia os temas de ícones e cursores para `/usr/share/icons` (rode o 10 antes) |
 | **Beta, com risco**: fundo da tela de login com o papel de parede desfocado | `bash scripts/15-loginBackground.sh` (menu para escolher desfoque e escuridão), `bash scripts/15-loginBackground.sh --blur 0 --darkness 20` ou `./app.sh --beta` e o 15 | mostra os riscos e pede `sim` antes; desfaça com `bash scripts/15-loginBackground.sh --restore` (caso de uso 16) |
 | **Beta**: layout da tela inicial do login (8 opções: painel, cartão, faixa ou só o relógio, de vidro ou sólido) | `bash scripts/16-loginLayout.sh` (menu para escolher), `bash scripts/16-loginLayout.sh --layout card-left --style glass` ou `./app.sh --beta` e o 16 | `--help` lista as opções; desfaça com `bash scripts/16-loginLayout.sh --restore` (caso de uso 16) |
+| Umbriel + Noctalia + Luciole + temas/atalhos (Fedora) | `bash scripts/17-umbrielNoctalia.sh` (ou aba **Noctalia** em `./app.sh --gui`) | adiciona repositório Terra, instala portais/completions e aplica configs de `style/noctalia/` |
 
 Os módulos experimentais (beta) ficam fora do menu, do `--all` e da interface gráfica, a não ser com `--beta`: `./app.sh --beta` (menu), `./app.sh --all --beta` ou `./app.sh --gui --beta`. Rodados direto pelo `bash`, eles mesmos mostram o aviso e pedem confirmação.
 
@@ -378,6 +379,7 @@ Antigravity, Claude Code, Cursor e GitHub Copilot já encontram as regras do pro
 | 14 | `14-loginScreen.sh` | Só no GNOME com GDM: tela de login escura, com seus ícones e cursores, relógio, touchpad e teclado do desktop e sem logo | sim |
 | 15 | `15-loginBackground.sh` | **Beta** (só com `--beta`; mostra os riscos e pede confirmação): fundo da tela de login com o papel de parede desfocado, recompilando o recurso de tema do GNOME Shell; `--restore` desfaz (caso de uso 16) | sim |
 | 16 | `16-loginLayout.sh` | **Beta** (só com `--beta`; mostra os riscos e pede confirmação): layout da tela inicial do login, com hora e data num de oito layouts (painel, cartão, faixa ou só o relógio, de cada lado) e painel de vidro ou sólido, escolhido por opções, `.env` ou menu, por uma extensão que só roda no GDM; `--help` lista as opções e `--restore` desfaz (caso de uso 16) | sim |
+| 17 | `17-umbrielNoctalia.sh` | Só no Fedora (seção `NOCTALIA` no menu e aba **Noctalia** na interface gráfica): adiciona o repositório Terra, instala Umbriel, Noctalia, Luciole, `xdg-desktop-portal-umbriel-nightly`, `xdg-desktop-portal-gtk`, `xdg-utils`, completions bash/zsh e utilitários Wayland; instala Orchis-Dark, Tela-circle-dark e Vimix-cursors e aplica as configurações e atalhos de `style/noctalia/` | sim |
 
 No Fedora, o pacote `malcontent` (controle parental) **não** é removido, porque o GNOME Settings depende dele; sai apenas a interface `malcontent-control`.
 

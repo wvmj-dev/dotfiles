@@ -237,31 +237,82 @@ class SetupWindow(Adw.ApplicationWindow):
 
     # ─── Modules page ─────────────────────────────────────────────────────────
 
-    def _build_modules_page(self):
-        header = Adw.HeaderBar()
-        header.set_title_widget(Adw.WindowTitle(title="Dotfiles", subtitle=system_summary()))
-        header.pack_end(self._build_menu_button())
-
-        page = Adw.PreferencesPage()
-        page.add(self._build_overview_group())
-
+    def _add_category_groups(self, page, modules):
         # Consecutive modules of the same category share a group, as in the menu
         group, category = None, None
-        for module in self.modules:
+        for module in modules:
             if group is None or module.category != category:
                 category = module.category
                 group = Adw.PreferencesGroup(title=category.capitalize() or "Modules")
                 page.add(group)
             group.add(self._build_module_row(module))
 
+    def _build_modules_page(self):
+        header = Adw.HeaderBar()
+        window_title = Adw.WindowTitle(title="Dotfiles", subtitle=system_summary())
+        header.set_title_widget(window_title)
+        header.pack_end(self._build_menu_button())
+
+        general_modules = [m for m in self.modules if m.category.upper() != "NOCTALIA"]
+        noctalia_modules = [m for m in self.modules if m.category.upper() == "NOCTALIA"]
+
+        general_page = Adw.PreferencesPage()
+        general_page.add(self._build_overview_group())
+        self._add_category_groups(general_page, general_modules)
+
         toolbar = Adw.ToolbarView()
         toolbar.add_top_bar(header)
+
+        gnome_banner = None
         if not gnome_detected():
             desktop = os.environ.get("XDG_CURRENT_DESKTOP") or "unknown"
-            toolbar.add_top_bar(Adw.Banner(
-                title=f"GNOME not detected (desktop: {desktop}). GNOME steps will be skipped.", revealed=True,
-            ))
-        toolbar.set_content(page)
+            gnome_banner = Adw.Banner(
+                title=f"GNOME not detected (desktop: {desktop}). GNOME steps will be skipped.",
+                revealed=True,
+            )
+            toolbar.add_top_bar(gnome_banner)
+
+        if noctalia_modules:
+            stack = Adw.ViewStack()
+
+            general_tab = stack.add_titled(general_page, "general", "General")
+            general_tab.set_icon_name("preferences-system-symbolic")
+
+            noctalia_page = Adw.PreferencesPage()
+            noctalia_group = Adw.PreferencesGroup(
+                title="Umbriel & Noctalia",
+                description=(
+                    "Fedora 45 setup for Umbriel, Noctalia, Luciole, portals, shell completions, "
+                    "keybinds, Orchis-Dark, Tela-circle-dark and Vimix-cursors. "
+                    "Uses the update policy and only-missing mode from the General tab."
+                ),
+            )
+            for module in noctalia_modules:
+                noctalia_group.add(self._build_module_row(module))
+            noctalia_page.add(noctalia_group)
+
+            noctalia_tab = stack.add_titled(noctalia_page, "noctalia", "Noctalia")
+            noctalia_tab.set_icon_name("weather-clear-night-symbolic")
+
+            if gnome_banner is not None:
+                def on_tab_changed(view_stack, _param):
+                    gnome_banner.set_revealed(view_stack.get_visible_child_name() == "general")
+
+                stack.connect("notify::visible-child-name", on_tab_changed)
+
+            switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
+            switcher_bar = Adw.ViewSwitcherBar(stack=stack, reveal=False)
+            header.set_title_widget(switcher)
+            toolbar.add_bottom_bar(switcher_bar)
+            toolbar.set_content(stack)
+
+            breakpoint = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 550sp"))
+            breakpoint.add_setter(header, "title-widget", window_title)
+            breakpoint.add_setter(switcher_bar, "reveal", True)
+            self.add_breakpoint(breakpoint)
+        else:
+            toolbar.set_content(general_page)
+
         return Adw.NavigationPage(title="Dotfiles", tag="modules", child=toolbar)
 
     def _build_overview_group(self):

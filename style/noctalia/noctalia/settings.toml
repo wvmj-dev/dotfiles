@@ -1,0 +1,109 @@
+config_version = 20
+
+[bar.default]
+center = [ "clock", "cat" ]
+
+[battery]
+warning_threshold = 35
+
+[desktop_widgets]
+schema_version = 2
+widget_order = [ "desktop-widget-0000000000000001" ]
+
+    [desktop_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [desktop_widgets.widget.desktop-widget-0000000000000001]
+    box_height = 528.0
+    box_width = 960.0
+    cx = 992.0
+    cy = 608.0
+    output = "eDP-1"
+    placement_height = 1200.0
+    placement_width = 1920.0
+    rotation = 0.0
+    settings = { background = false, renderInstance = "desktop-widget-0000000000000001" }
+    type = "nirusaki/clearclock:desktop"
+
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+widget_order = [ "lockscreen-login-box@eDP-1", "lockscreen-login-box@eDP-1-2" ]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 0.0
+    box_width = 0.0
+    cx = 0.0
+    cy = 0.0
+    output = "eDP-1"
+    placement_height = 1200.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "clock"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        show_caps_lock = true
+        show_unlock_hint = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1-2"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 1018.0
+    output = "eDP-1"
+    placement_height = 1200.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1-2".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[plugins]
+enabled = []
+
+[theme]
+builtin = "Ayu"
+community_palette = "Doomed"
+custom_palette = "OrchisDark"
+shell_mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "m3-tonal-spot"
+
+[wallpaper]
+directory = "@HOME@/Imagens/wallpapers"
+transition_on_startup = true
+
+    [wallpaper.default]
+    path = "@HOME@/Imagens/wallpapers/wallpaper.jpg"
+
+    [wallpaper.last]
+    path = "@HOME@/Imagens/wallpapers/wallpaper.jpg"
+
+    [wallpaper.monitors.eDP-1]
+    path = "@HOME@/Imagens/wallpapers/wallpaper.jpg"
+
+[widget.cat]
+type = "noctalia/bongocat:cat"
