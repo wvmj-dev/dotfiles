@@ -130,9 +130,17 @@ ensure_command() {
     if ! command -v "$cmd" &>/dev/null; then
         echo -e "${C_YELLOW}Installing missing dependency: $cmd${C_RESET}"
         if is_apt; then
-            sudo apt install -y "$pkg_apt"
+            local apt_opts=()
+            if [ "${NO_WEAK_DEPS:-0}" = "1" ]; then
+                apt_opts+=(--no-install-recommends)
+            fi
+            sudo apt-get install -y "${apt_opts[@]}" "$pkg_apt"
         elif is_dnf; then
-            sudo dnf install -y "$pkg_dnf"
+            local dnf_opts=()
+            if [ "${NO_WEAK_DEPS:-0}" = "1" ] || [ "${DNF_NO_WEAK_DEPS:-0}" = "1" ]; then
+                dnf_opts+=(--setopt=install_weak_deps=False)
+            fi
+            sudo dnf install -y "${dnf_opts[@]}" "$pkg_dnf"
         fi
     fi
 }
@@ -343,6 +351,192 @@ choose_number() {
     done
 }
 
+# ─── Interactive multi-select per section ─────────────────────────────────────
+# Lets the user pick which items to install in a section, or install everything in it.
+# Usage: select_items "Section title" "id|Label|Description[|installed[|default_in_all]]" ...
+# Sets SELECTED_ITEMS=() with the chosen ids.
+# - Interactive: numbers/ranges ("1 3 5-8"), 'a'/Enter = all items in section, 'n'/Ctrl+D = skip.
+# - DOTFILES_SELECT_ALL=1: selects every item without prompting.
+# - DOTFILES_RUN_ALL=1 or no terminal: selects every item with default_in_all=1 (default: 1),
+#   avoiding installing mutually redundant alternatives in unattended --all runs.
+select_items() {
+    local title=$1
+    shift
+    SELECTED_ITEMS=()
+    if [ $# -eq 0 ]; then
+        return 0
+    fi
+
+    local ids=() labels=() descs=() installed_flags=() auto_flags=()
+    local entry id label desc inst auto
+    for entry in "$@"; do
+        IFS='|' read -r id label desc inst auto <<< "$entry"
+        ids+=("$id")
+        labels+=("${label:-$id}")
+        descs+=("${desc:-}")
+        installed_flags+=("${inst:-0}")
+        auto_flags+=("${auto:-1}")
+    done
+
+    if [ "${DOTFILES_SELECT_ALL:-0}" = "1" ]; then
+        SELECTED_ITEMS=("${ids[@]}")
+        echo -e "${C_DIM}  $title: selecionando todos os ${#ids[@]} item(ns).${C_RESET}"
+        return 0
+    fi
+
+    if [ ! -t 0 ] || [ "${DOTFILES_RUN_ALL:-0}" = "1" ]; then
+        local i
+        for i in "${!ids[@]}"; do
+            if [ "${auto_flags[$i]}" = "1" ]; then
+                SELECTED_ITEMS+=("${ids[$i]}")
+            fi
+        done
+        echo -e "${C_DIM}  $title: selecionando ${#SELECTED_ITEMS[@]} de ${#ids[@]} item(ns) padrao (modo automatico).${C_RESET}"
+        return 0
+    fi
+
+    echo -e "\n${C_CYAN}${C_BOLD}$title${C_RESET}"
+    local i status_tag
+    for i in "${!ids[@]}"; do
+        status_tag=""
+        if [ "${installed_flags[$i]}" = "1" ]; then
+            status_tag=" ${C_GREEN}[instalado]${C_RESET}"
+        fi
+        if [ -n "${descs[$i]}" ]; then
+            printf "  ${C_CYAN}[%2d]${C_RESET} %-24s ${C_DIM}%s${C_RESET}%b\n" \
+                "$((i + 1))" "${labels[$i]}" "${descs[$i]}" "$status_tag"
+        else
+            printf "  ${C_CYAN}[%2d]${C_RESET} %s%b\n" "$((i + 1))" "${labels[$i]}" "$status_tag"
+        fi
+    done
+    printf "  ${C_GREEN}[ a]${C_RESET} ${C_BOLD}Instalar TODOS desta secao${C_RESET}\n"
+    printf "  ${C_YELLOW}[ n]${C_RESET} Nenhum (pular esta secao)\n"
+
+    local answer lower normalized token start end num valid
+    local tokens=() picked=() seen=()
+    while true; do
+        # Ctrl+D (EOF) skips safely instead of installing everything unexpectedly
+        if ! read -r -p "  Escolha (ex: 1 3 5-8), 'a' todos, 'n' nenhum [Enter = todos]: " answer; then
+            echo ""
+            answer="n"
+        fi
+        answer="${answer#"${answer%%[![:space:]]*}"}"
+        answer="${answer%"${answer##*[![:space:]]}"}"
+        lower="${answer,,}"
+
+        if [ -z "$lower" ] || [ "$lower" = "a" ] || [ "$lower" = "all" ] \
+            || [ "$lower" = "t" ] || [ "$lower" = "todos" ] || [ "$lower" = "tudo" ]; then
+            SELECTED_ITEMS=("${ids[@]}")
+            echo -e "${C_DIM}  Selecionados: todos (${#SELECTED_ITEMS[@]}).${C_RESET}"
+            return 0
+        fi
+        if [ "$lower" = "n" ] || [ "$lower" = "none" ] || [ "$lower" = "nenhum" ] || [ "$lower" = "0" ]; then
+            SELECTED_ITEMS=()
+            echo -e "${C_YELLOW}  Secao pulada (nenhum item selecionado).${C_RESET}"
+            return 0
+        fi
+
+        normalized="${answer//,/ }"
+        read -r -a tokens <<< "$normalized"
+        valid=1
+        seen=()
+        for token in "${tokens[@]}"; do
+            if [[ "$token" =~ ^[0-9]+-[0-9]+$ ]]; then
+                start=$((10#${token%-*}))
+                end=$((10#${token#*-}))
+                if [ "$start" -lt 1 ] || [ "$end" -lt "$start" ] || [ "$end" -gt "${#ids[@]}" ]; then
+                    valid=0
+                    break
+                fi
+                for ((num = start; num <= end; num++)); do
+                    seen[num]=1
+                done
+            elif [[ "$token" =~ ^[0-9]+$ ]]; then
+                num=$((10#$token))
+                if [ "$num" -lt 1 ] || [ "$num" -gt "${#ids[@]}" ]; then
+                    valid=0
+                    break
+                fi
+                seen[num]=1
+            else
+                valid=0
+                break
+            fi
+        done
+
+        if [ "$valid" -eq 1 ]; then
+            picked=()
+            for ((num = 1; num <= ${#ids[@]}; num++)); do
+                if [ -n "${seen[num]:-}" ]; then
+                    picked+=("${ids[$((num - 1))]}")
+                fi
+            done
+            SELECTED_ITEMS=("${picked[@]}")
+            echo -e "${C_DIM}  Selecionados: ${#SELECTED_ITEMS[@]} de ${#ids[@]} item(ns).${C_RESET}"
+            return 0
+        fi
+        echo -e "${C_YELLOW}  Entrada invalida. Use numeros de 1 a ${#ids[@]} (ex: 1 3 5-7), 'a' ou 'n'.${C_RESET}"
+    done
+}
+
+# True when $1 is present in SELECTED_ITEMS (populated by select_items)
+is_selected() {
+    local target=$1 item
+    for item in "${SELECTED_ITEMS[@]}"; do
+        [ "$item" = "$target" ] && return 0
+    done
+    return 1
+}
+
+# Status helpers for select_items: print 1 when already installed, 0 otherwise
+pkg_installed_flag() {
+    if installed_package "$1" > /dev/null 2>&1; then echo 1; else echo 0; fi
+}
+
+# Prints 1 only when EVERY given package is installed (ignores @group specs)
+pkgs_all_installed_flag() {
+    local pkg
+    for pkg in "$@"; do
+        [[ "$pkg" == @* ]] && continue
+        if ! installed_package "$pkg" > /dev/null 2>&1; then
+            echo 0
+            return 0
+        fi
+    done
+    echo 1
+}
+
+cmd_installed_flag() {
+    if command -v "$1" &> /dev/null; then echo 1; else echo 0; fi
+}
+
+flatpak_installed_flag() {
+    if command -v flatpak &> /dev/null && flatpak info --system "$1" &> /dev/null; then
+        echo 1
+    else
+        echo 0
+    fi
+}
+
+# Optional global or per-module setting (NO_WEAK_DEPS=1; DNF_NO_WEAK_DEPS=1 is also accepted):
+# passes --setopt=install_weak_deps=False on dnf and --no-install-recommends on apt.
+resolve_no_weak_deps() {
+    local val="${NO_WEAK_DEPS:-${DNF_NO_WEAK_DEPS:-}}"
+    if [ -z "$val" ] && [ -f "$DOTFILES_DIR/.env" ]; then
+        val="$(bash -c 'source "$1" > /dev/null 2>&1; printf "%s" "${NO_WEAK_DEPS:-${DNF_NO_WEAK_DEPS:-}}"' _ "$DOTFILES_DIR/.env")"
+    fi
+    case "${val:-0}" in
+        0|false|no) NO_WEAK_DEPS=0 ;;
+        1|true|yes) NO_WEAK_DEPS=1 ;;
+        *)
+            echo -e "${C_RED}Invalid NO_WEAK_DEPS '$val' (use 0 or 1).${C_RESET}" >&2
+            exit 1
+            ;;
+    esac
+    DNF_NO_WEAK_DEPS="$NO_WEAK_DEPS"
+}
+resolve_no_weak_deps
+
 # ─── Update policy ────────────────────────────────────────────────────────────
 # What happens when something is already installed and a newer version exists:
 #   ask    - list "current -> new", warn and ask once per group (default answer: keep)
@@ -453,9 +647,17 @@ install_missing_packages() {
         return 0
     fi
     if is_dnf; then
-        sudo dnf install -y "${missing[@]}"
+        local dnf_opts=()
+        if [ "${NO_WEAK_DEPS:-0}" = "1" ] || [ "${DNF_NO_WEAK_DEPS:-0}" = "1" ]; then
+            dnf_opts+=(--setopt=install_weak_deps=False)
+        fi
+        sudo dnf install -y "${dnf_opts[@]}" "${missing[@]}"
     else
-        sudo apt-get install -y "${missing[@]}"
+        local apt_opts=()
+        if [ "${NO_WEAK_DEPS:-0}" = "1" ]; then
+            apt_opts+=(--no-install-recommends)
+        fi
+        sudo apt-get install -y "${apt_opts[@]}" "${missing[@]}"
     fi
 }
 

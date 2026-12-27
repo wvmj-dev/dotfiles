@@ -46,6 +46,10 @@ enable_debian_components() {
     done
 }
 
+apt_has() {
+    apt-cache show "$1" > /dev/null 2>&1
+}
+
 if is_apt; then
     print_header "Removing LibreOffice and GNOME bloatware"
     if only_missing; then
@@ -88,43 +92,103 @@ if is_apt; then
 
     sudo apt update
 
-    # ─── Categorias de Pacotes (Ubuntu/Debian) ───
-    # Debian packages the tldr client as tealdeer (same 'tldr' command)
-    TLDR="tldr"
-    if is_debian; then
-        TLDR="tealdeer"
-    fi
-    CLI_TOOLS="zsh git gh fzf htop bat zoxide $TLDR curl wget"
-    GUI_APPS="vlc tilix gimp obs-studio"
-    DEV_TOOLS="make cmake build-essential libssl-dev"
-    DATABASES="mariadb-server sqlite3 postgresql"
-    CONTAINERS="podman flatpak"
-    LANGUAGES="python3 python3-pip default-jdk maven"
-    CODECS="libavcodec-extra fonts-powerline"
+    print_header "Installing multimedia codecs"
+    CODEC_PKGS=(libavcodec-extra)
     # ubuntu-restricted-extras only exists on Ubuntu and its derivatives. It pulls the
     # Microsoft core fonts installer, whose EULA dialog would block an unattended run,
     # so the acceptance is preseeded.
     if [[ " ${ID:-} ${ID_LIKE:-} " == *" ubuntu "* ]]; then
         echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" \
             | sudo debconf-set-selections
-        CODECS+=" ubuntu-restricted-extras"
+        CODEC_PKGS+=(ubuntu-restricted-extras)
+    fi
+    install_missing_packages "${CODEC_PKGS[@]}"
+    OFFER+=("${CODEC_PKGS[@]}")
+
+    # ─── Selecao de Pacotes por Secao (Ubuntu/Debian) ─────────────────────────
+    TLDR="tldr"
+    if is_debian; then
+        TLDR="tealdeer"
     fi
 
-    read -r -a PACKAGES <<< "$CLI_TOOLS $GUI_APPS $DEV_TOOLS $DATABASES $CONTAINERS $LANGUAGES $CODECS"
+    PACKAGES=()
+
+    select_items "1. Ferramentas de CLI e Terminal" \
+        "zsh|zsh|Shell Zsh|$(pkg_installed_flag zsh)" \
+        "git|git|Controle de versao Git|$(pkg_installed_flag git)" \
+        "gh|GitHub CLI (gh)|CLI oficial do GitHub|$(pkg_installed_flag gh)" \
+        "fzf|fzf|Busca fuzzy no terminal|$(pkg_installed_flag fzf)" \
+        "htop|htop|Monitor interativo de processos|$(pkg_installed_flag htop)" \
+        "bat|bat|cat com destaque de sintaxe|$(pkg_installed_flag bat)" \
+        "zoxide|zoxide|Navegacao rapida de diretorios|$(pkg_installed_flag zoxide)" \
+        "$TLDR|tldr ($TLDR)|Paginas de ajuda resumidas|$(pkg_installed_flag "$TLDR")" \
+        "curl|curl|Transferencia de dados via URL|$(pkg_installed_flag curl)" \
+        "wget|wget|Download de arquivos via CLI|$(pkg_installed_flag wget)" \
+        "fonts-powerline|fonts-powerline|Fontes com simbolos Powerline|$(pkg_installed_flag fonts-powerline)"
+    PACKAGES+=("${SELECTED_ITEMS[@]}")
+
+    GUI_OPTIONS=(
+        "vlc|VLC|Player multimidia completo|$(pkg_installed_flag vlc)|1"
+        "mpv|mpv|Player de video leve|$(pkg_installed_flag mpv)|0"
+        "totem|Totem|Player de video classico do GNOME|$(pkg_installed_flag totem)|0"
+        "tilix|Tilix|Terminal com divisao de paineis|$(pkg_installed_flag tilix)|1"
+        "gimp|GIMP|Editor de imagens|$(pkg_installed_flag gimp)|1"
+        "obs-studio|OBS Studio|Gravacao de tela e transmissao|$(pkg_installed_flag obs-studio)|1"
+        "evince|Evince|Leitor de PDF do GNOME|$(pkg_installed_flag evince)|0"
+        "gnome-calculator|GNOME Calculator|Calculadora|$(pkg_installed_flag gnome-calculator)|0"
+    )
+    if apt_has showtime; then
+        GUI_OPTIONS+=("showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|0")
+    fi
+    if apt_has papers; then
+        GUI_OPTIONS+=("papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|0")
+    fi
+    if apt_has loupe; then
+        GUI_OPTIONS+=("loupe|Loupe|Visualizador de imagens do GNOME|$(pkg_installed_flag loupe)|0")
+    fi
     if [ "$GNOME" -eq 1 ]; then
-        # The plugin shows Flatpak apps in GNOME Software
-        PACKAGES+=(gnome-tweaks gnome-software-plugin-flatpak)
+        GUI_OPTIONS+=(
+            "gnome-tweaks|GNOME Tweaks|Ajustes avancados do GNOME|$(pkg_installed_flag gnome-tweaks)|1"
+            "gnome-software-plugin-flatpak|GNOME Software Flatpak|Suporte a Flatpak na GNOME Software|$(pkg_installed_flag gnome-software-plugin-flatpak)|1"
+        )
         # Ptyxis comes with Fedora but not with Debian 13 (gnome-terminal there), and the
-        # keybinding, dock and app settings use it. Ubuntu 24.04 does not have it, and an
-        # unknown name would fail the whole apt transaction.
-        if apt-cache show ptyxis > /dev/null 2>&1; then
-            PACKAGES+=(ptyxis)
+        # keybinding, dock and app settings use it. Ubuntu 24.04 does not have it.
+        if apt_has ptyxis; then
+            GUI_OPTIONS+=("ptyxis|Ptyxis|Terminal moderno do GNOME|$(pkg_installed_flag ptyxis)|1")
         else
             echo -e "${C_YELLOW}Ptyxis is not in the apt repositories: Super+T and the dock's terminal will not work until it is installed.${C_RESET}"
         fi
     fi
-    install_missing_packages "${PACKAGES[@]}"
-    OFFER+=("${PACKAGES[@]}")
+    select_items "2. Aplicativos GUI e Midia" "${GUI_OPTIONS[@]}"
+    PACKAGES+=("${SELECTED_ITEMS[@]}")
+
+    select_items "3. Desenvolvimento e Linguagens" \
+        "build-tools|Ferramentas de build|make, cmake, build-essential e libssl-dev|$(pkgs_all_installed_flag make cmake build-essential libssl-dev)|1" \
+        "python|Python + pip|python3 e python3-pip|$(pkgs_all_installed_flag python3 python3-pip)|1" \
+        "java|Java + Maven|default-jdk e maven|$(pkgs_all_installed_flag default-jdk maven)|1"
+    for item in "${SELECTED_ITEMS[@]}"; do
+        case "$item" in
+            build-tools) PACKAGES+=(make cmake build-essential libssl-dev) ;;
+            python)      PACKAGES+=(python3 python3-pip) ;;
+            java)        PACKAGES+=(default-jdk maven) ;;
+        esac
+    done
+
+    select_items "4. Bancos de Dados e Containers" \
+        "mariadb-server|MariaDB|Servidor MariaDB|$(pkg_installed_flag mariadb-server)" \
+        "sqlite3|SQLite|Banco de dados SQLite 3|$(pkg_installed_flag sqlite3)" \
+        "postgresql|PostgreSQL|Servidor PostgreSQL|$(pkg_installed_flag postgresql)" \
+        "podman|Podman|Engine de containers sem daemon|$(pkg_installed_flag podman)" \
+        "flatpak|Flatpak|Gerenciador de apps Flatpak|$(pkg_installed_flag flatpak)"
+    PACKAGES+=("${SELECTED_ITEMS[@]}")
+
+    if [ ${#PACKAGES[@]} -gt 0 ]; then
+        print_header "Installing selected APT packages"
+        install_missing_packages "${PACKAGES[@]}"
+        OFFER+=("${PACKAGES[@]}")
+    else
+        echo -e "${C_YELLOW}Nenhum pacote selecionado para instalacao.${C_RESET}"
+    fi
 
 elif is_dnf; then
     print_header "Removing LibreOffice and GNOME bloatware"
@@ -162,25 +226,74 @@ elif is_dnf; then
     OFFER+=(ffmpeg)
     sudo dnf install -y @multimedia --setopt=install_weak_deps=False --exclude=PackageKit-gstreamer-plugin
 
-    print_header "Installing DNF Packages"
-
-    # ─── Categorias de Pacotes (Fedora) ───
+    # ─── Selecao de Pacotes por Secao (Fedora) ────────────────────────────────
     # Fedora ships Flatpak support inside gnome-software (no separate plugin package).
-    # util-linux-script provides 'script', which app.sh uses to log --all runs
-    CLI_TOOLS="zsh git gh fzf htop bat eza zoxide tldr curl wget util-linux-script"
-    GUI_APPS="vlc tilix gimp obs-studio"
-    DEV_TOOLS="make cmake gcc gcc-c++ openssl-devel @development-tools"
-    DATABASES="mariadb-server sqlite postgresql-server"
-    CONTAINERS="podman flatpak"
-    LANGUAGES="python3 python3-pip java-25-openjdk-devel java-latest-openjdk-devel maven"
-    FONTS="powerline-fonts"
+    # util-linux-script provides 'script', which app.sh uses to log --all runs.
+    PACKAGES=()
 
-    read -r -a PACKAGES <<< "$CLI_TOOLS $GUI_APPS $DEV_TOOLS $DATABASES $CONTAINERS $LANGUAGES $FONTS"
+    select_items "1. Ferramentas de CLI e Terminal" \
+        "zsh|zsh|Shell Zsh|$(pkg_installed_flag zsh)" \
+        "git|git|Controle de versao Git|$(pkg_installed_flag git)" \
+        "gh|GitHub CLI (gh)|CLI oficial do GitHub|$(pkg_installed_flag gh)" \
+        "fzf|fzf|Busca fuzzy no terminal|$(pkg_installed_flag fzf)" \
+        "htop|htop|Monitor interativo de processos|$(pkg_installed_flag htop)" \
+        "bat|bat|cat com destaque de sintaxe|$(pkg_installed_flag bat)" \
+        "eza|eza|Listagem moderna de arquivos|$(pkg_installed_flag eza)" \
+        "zoxide|zoxide|Navegacao rapida de diretorios|$(pkg_installed_flag zoxide)" \
+        "tldr|tldr|Paginas de ajuda resumidas|$(pkg_installed_flag tldr)" \
+        "curl|curl|Transferencia de dados via URL|$(pkg_installed_flag curl)" \
+        "wget|wget|Download de arquivos via CLI|$(pkg_installed_flag wget)" \
+        "util-linux-script|util-linux-script|Comando script (log do --all)|$(pkg_installed_flag util-linux-script)" \
+        "powerline-fonts|powerline-fonts|Fontes com simbolos Powerline|$(pkg_installed_flag powerline-fonts)"
+    PACKAGES+=("${SELECTED_ITEMS[@]}")
+
+    GUI_OPTIONS=(
+        "vlc|VLC|Player multimidia completo|$(pkg_installed_flag vlc)|1"
+        "mpv|mpv|Player de video leve|$(pkg_installed_flag mpv)|0"
+        "totem|Totem|Player de video classico do GNOME|$(pkg_installed_flag totem)|0"
+        "showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|0"
+        "tilix|Tilix|Terminal com divisao de paineis|$(pkg_installed_flag tilix)|1"
+        "ptyxis|Ptyxis|Terminal moderno do GNOME|$(pkg_installed_flag ptyxis)|0"
+        "gimp|GIMP|Editor de imagens|$(pkg_installed_flag gimp)|1"
+        "obs-studio|OBS Studio|Gravacao de tela e transmissao|$(pkg_installed_flag obs-studio)|1"
+        "evince|Evince|Leitor de PDF classico do GNOME|$(pkg_installed_flag evince)|0"
+        "papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|0"
+        "loupe|Loupe|Visualizador de imagens do GNOME|$(pkg_installed_flag loupe)|0"
+        "gnome-calculator|GNOME Calculator|Calculadora|$(pkg_installed_flag gnome-calculator)|0"
+    )
     if [ "$GNOME" -eq 1 ]; then
-        PACKAGES+=(gnome-tweaks)
+        GUI_OPTIONS+=("gnome-tweaks|GNOME Tweaks|Ajustes avancados do GNOME|$(pkg_installed_flag gnome-tweaks)|1")
     fi
-    install_missing_packages "${PACKAGES[@]}"
-    OFFER+=("${PACKAGES[@]}")
+    select_items "2. Aplicativos GUI e Midia" "${GUI_OPTIONS[@]}"
+    PACKAGES+=("${SELECTED_ITEMS[@]}")
+
+    select_items "3. Desenvolvimento e Linguagens" \
+        "build-tools|Ferramentas de build|make, cmake, gcc, gcc-c++, openssl-devel e @development-tools|$(pkgs_all_installed_flag make cmake gcc gcc-c++ openssl-devel)|1" \
+        "python|Python + pip|python3 e python3-pip|$(pkgs_all_installed_flag python3 python3-pip)|1" \
+        "java|Java + Maven|java-25-openjdk-devel, java-latest-openjdk-devel e maven|$(pkgs_all_installed_flag java-25-openjdk-devel java-latest-openjdk-devel maven)|1"
+    for item in "${SELECTED_ITEMS[@]}"; do
+        case "$item" in
+            build-tools) PACKAGES+=(make cmake gcc gcc-c++ openssl-devel @development-tools) ;;
+            python)      PACKAGES+=(python3 python3-pip) ;;
+            java)        PACKAGES+=(java-25-openjdk-devel java-latest-openjdk-devel maven) ;;
+        esac
+    done
+
+    select_items "4. Bancos de Dados e Containers" \
+        "mariadb-server|MariaDB|Servidor MariaDB|$(pkg_installed_flag mariadb-server)" \
+        "sqlite|SQLite|Banco de dados SQLite|$(pkg_installed_flag sqlite)" \
+        "postgresql-server|PostgreSQL|Servidor PostgreSQL|$(pkg_installed_flag postgresql-server)" \
+        "podman|Podman|Engine de containers sem daemon|$(pkg_installed_flag podman)" \
+        "flatpak|Flatpak|Gerenciador de apps Flatpak|$(pkg_installed_flag flatpak)"
+    PACKAGES+=("${SELECTED_ITEMS[@]}")
+
+    if [ ${#PACKAGES[@]} -gt 0 ]; then
+        print_header "Installing selected DNF packages"
+        install_missing_packages "${PACKAGES[@]}"
+        OFFER+=("${PACKAGES[@]}")
+    else
+        echo -e "${C_YELLOW}Nenhum pacote selecionado para instalacao.${C_RESET}"
+    fi
 fi
 
 # ─── Compressed swap in RAM (zram) ────────────────────────────────────────────
@@ -281,8 +394,12 @@ if [ -z "$gpus" ]; then
     echo -e "${C_YELLOW}No GPU found by lspci. Skipping.${C_RESET}"
 fi
 
-offer_package_upgrades "04 - programas comuns" "${OFFER[@]}"
+if [ ${#OFFER[@]} -gt 0 ]; then
+    offer_package_upgrades "04 - programas comuns" "${OFFER[@]}"
+fi
 
-ensure_flathub
+if command -v flatpak &> /dev/null; then
+    ensure_flathub
+fi
 
 echo -e "${C_GREEN}Programs installed.${C_RESET}"
