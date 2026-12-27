@@ -134,14 +134,27 @@ if [ -f "$GRUB_CONF" ]; then
         # Hide GRUB but keep it ready
         set_grub_option GRUB_TIMEOUT 0
         set_grub_option GRUB_TIMEOUT_STYLE hidden
-        # Plymouth only draws its theme with "splash" on the kernel command line. Fedora boots
-        # with rhgb and Ubuntu already has "quiet splash"; Debian's default is just "quiet".
+        # Plymouth only draws its theme with "splash" (Debian/Ubuntu) or "rhgb" (Fedora)
+        # on the kernel command line. Fedora Workstation ships with "rhgb quiet", but Fedora
+        # Minimal (Netinstall) often omits them; Debian's default is just "quiet".
         if is_debian && ! grep -qE '^GRUB_CMDLINE_LINUX_DEFAULT=".*\bsplash\b' "$GRUB_CONF"; then
             if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT="' "$GRUB_CONF"; then
                 sudo sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"/\1 splash"/' "$GRUB_CONF"
             else
                 echo 'GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"' | sudo tee -a "$GRUB_CONF" > /dev/null
             fi
+        elif is_dnf; then
+            for karg in rhgb quiet; do
+                if ! grep -qE "^GRUB_CMDLINE_LINUX=\".*\\b${karg}\\b" "$GRUB_CONF"; then
+                    if grep -q '^GRUB_CMDLINE_LINUX=""$' "$GRUB_CONF"; then
+                        sudo sed -i "s/^GRUB_CMDLINE_LINUX=\"\"$/GRUB_CMDLINE_LINUX=\"${karg}\"/" "$GRUB_CONF"
+                    elif grep -q '^GRUB_CMDLINE_LINUX="' "$GRUB_CONF"; then
+                        sudo sed -i -E "s/^(GRUB_CMDLINE_LINUX=\"[^\"]*)\"/\\1 ${karg}\"/" "$GRUB_CONF"
+                    else
+                        echo "GRUB_CMDLINE_LINUX=\"${karg}\"" | sudo tee -a "$GRUB_CONF" > /dev/null
+                    fi
+                fi
+            done
         fi
         grub_changed=1
     fi
