@@ -8,8 +8,13 @@ source "$SCRIPT_DIR/lib.sh"
 detect_distro
 load_env
 
-if ! is_dnf; then
-    echo -e "${C_YELLOW}Umbriel and Noctalia (Terra repository) are supported only on Fedora. Skipping.${C_RESET}"
+if ! is_dnf && ! is_debian; then
+    echo -e "${C_YELLOW}Umbriel and Noctalia are supported on Fedora (Terra) and Debian 13+/sid (pkg.noctalia.dev). Skipping.${C_RESET}"
+    exit 0
+fi
+
+if is_debian && [ "$(dpkg --print-architecture)" != "amd64" ]; then
+    echo -e "${C_YELLOW}Noctalia Debian APT repository currently targets amd64 only. Skipping.${C_RESET}"
     exit 0
 fi
 
@@ -72,46 +77,132 @@ write_generated_file() {
     echo -e "${C_GREEN}Applied $label -> $dst${C_RESET}"
 }
 
-# ─── 1. Terra Repository & Fedora Packages ────────────────────────────────────
-print_header "Installing Terra Repository & Umbriel / Noctalia Packages"
+# ─── 1. Repository & Packages (Fedora Terra / Debian pkg.noctalia.dev) ────────
+if is_dnf; then
+    print_header "Installing Terra Repository & Umbriel / Noctalia Packages (Fedora)"
 
-if rpm -q terra-release &> /dev/null; then
-    echo -e "${C_YELLOW}Terra repository is already installed.${C_RESET}"
-else
-    echo "Adding Terra repository (Fyra Labs)..."
-    sudo dnf install -y --nogpgcheck \
-        --repofrompath 'terra,https://repos.fyralabs.com/terra$releasever' \
-        terra-release
+    if rpm -q terra-release &> /dev/null; then
+        echo -e "${C_YELLOW}Terra repository is already installed.${C_RESET}"
+    else
+        echo "Adding Terra repository (Fyra Labs)..."
+        sudo dnf install -y --nogpgcheck \
+            --repofrompath 'terra,https://repos.fyralabs.com/terra$releasever' \
+            terra-release
+    fi
+
+    PACKAGES=(
+        noctalia
+        umbriel-nightly
+        umbriel-nightly-bash-completion
+        umbriel-nightly-zsh-completion
+        xdg-desktop-portal-umbriel-nightly
+        xdg-desktop-portal-gtk
+        xdg-utils
+        luciole-nightly
+        luciole-nightly-bash-completion
+        luciole-nightly-zsh-completion
+        nwg-look
+        qt6ct
+        sassc
+        git
+        ptyxis
+        nautilus
+        gnome-calculator
+        grim
+        slurp
+        wl-clipboard
+        brightnessctl
+        pavucontrol
+        adwaita-sans-fonts
+        adwaita-mono-fonts
+    )
+
+    install_packages "17 - Umbriel, Noctalia e dependencias" "${PACKAGES[@]}"
+
+elif is_debian; then
+    print_header "Installing Noctalia APT Repository & Packages (Debian)"
+
+    ensure_command wget wget wget
+
+    if installed_package nickh-archive-keyring > /dev/null 2>&1; then
+        echo -e "${C_YELLOW}nickh-archive-keyring is already installed.${C_RESET}"
+    else
+        echo "Installing Noctalia APT signing keyring..."
+        wget -qO "$TEMP_DIR/nickh-archive-keyring.deb" "https://pkg.noctalia.dev/deb/nickh-archive-keyring.deb"
+        sudo dpkg -i "$TEMP_DIR/nickh-archive-keyring.deb"
+    fi
+
+    noctalia_suite="trixie"
+    if [ "${VERSION_CODENAME:-}" = "sid" ] || { [ -z "${VERSION_ID:-}" ] && grep -qi 'sid' /etc/debian_version 2> /dev/null; }; then
+        noctalia_suite="sid"
+    fi
+    NOCTALIA_SRC="/etc/apt/sources.list.d/noctalia-${noctalia_suite}.sources"
+
+    if only_missing && [ -f "$NOCTALIA_SRC" ]; then
+        keep_existing "$NOCTALIA_SRC"
+    elif [ -f "$NOCTALIA_SRC" ]; then
+        echo -e "${C_YELLOW}$NOCTALIA_SRC already configured.${C_RESET}"
+    else
+        echo "Adding Noctalia APT source ($noctalia_suite)..."
+        wget -qO "$TEMP_DIR/noctalia.sources" "https://pkg.noctalia.dev/deb/noctalia-${noctalia_suite}.sources"
+        sudo install -m 0644 "$TEMP_DIR/noctalia.sources" "$NOCTALIA_SRC"
+    fi
+
+    sudo apt-get update
+
+    NOCTALIA_CORE=(
+        noctalia
+        umbriel
+        xdg-desktop-portal-umbriel
+        luciole
+    )
+    COMPANION_PKGS=(
+        xdg-desktop-portal-gtk
+        xdg-utils
+        nwg-look
+        qt6ct
+        sassc
+        git
+        ptyxis
+        nautilus
+        gnome-calculator
+        grim
+        slurp
+        wl-clipboard
+        brightnessctl
+        pavucontrol
+        gvfs
+        sound-theme-freedesktop
+        fonts-cantarell
+        fonts-inter
+        fonts-noto-color-emoji
+    )
+
+    # On Debian 13 (trixie), umbriel and its wlroots/libdrm/libinput/libxkbcommon deps live
+    # in pkg.noctalia.dev's trixie-backports suite (pin priority 100), so missing core
+    # packages need -t trixie-backports to pull their matching backported libraries.
+    if [ "$noctalia_suite" = "trixie" ]; then
+        missing_core=()
+        for pkg in "${NOCTALIA_CORE[@]}"; do
+            if ! installed_package "$pkg" > /dev/null 2>&1; then
+                missing_core+=("$pkg")
+            fi
+        done
+        if [ ${#missing_core[@]} -gt 0 ]; then
+            apt_opts=()
+            if [ "${NO_WEAK_DEPS:-0}" = "1" ]; then
+                apt_opts+=(--no-install-recommends)
+            fi
+            sudo apt-get install -y -t trixie-backports "${apt_opts[@]}" "${missing_core[@]}"
+        else
+            echo -e "${C_YELLOW}All Noctalia core packages are already installed.${C_RESET}"
+        fi
+        install_missing_packages "${COMPANION_PKGS[@]}"
+        offer_package_upgrades "17 - Umbriel, Noctalia e dependencias" "${NOCTALIA_CORE[@]}" "${COMPANION_PKGS[@]}"
+    else
+        install_packages "17 - Umbriel, Noctalia e dependencias" "${NOCTALIA_CORE[@]}" "${COMPANION_PKGS[@]}"
+    fi
 fi
-
-PACKAGES=(
-    noctalia
-    umbriel-nightly
-    umbriel-nightly-bash-completion
-    umbriel-nightly-zsh-completion
-    xdg-desktop-portal-umbriel-nightly
-    xdg-desktop-portal-gtk
-    xdg-utils
-    luciole-nightly
-    luciole-nightly-bash-completion
-    luciole-nightly-zsh-completion
-    nwg-look
-    qt6ct
-    sassc
-    git
-    ptyxis
-    nautilus
-    gnome-calculator
-    grim
-    slurp
-    wl-clipboard
-    brightnessctl
-    pavucontrol
-    adwaita-sans-fonts
-    adwaita-mono-fonts
-)
-
-install_packages "17 - Umbriel, Noctalia e dependencias" "${PACKAGES[@]}"
 
 # ─── 2. Themes, Icons & Cursor (Orchis-Dark, Tela-circle-dark, Vimix) ─────────
 print_header "Installing Orchis Theme, Tela Circle Icons & Vimix Cursors"
@@ -275,12 +366,22 @@ if [ -d "$HOME/.themes/Orchis-Dark/gtk-4.0" ]; then
     echo -e "${C_GREEN}GTK 4 Orchis-Dark symlinks configured.${C_RESET}"
 fi
 
+if is_dnf; then
+    UI_FONT="Adwaita Sans 11"
+    DOC_FONT="Adwaita Sans 12"
+    MONO_FONT="Adwaita Mono 11"
+else
+    UI_FONT="Cantarell 11"
+    DOC_FONT="Cantarell 12"
+    MONO_FONT="Monospace 11"
+fi
+
 GTK_SETTINGS_CONTENT="[Settings]
 gtk-theme-name=Orchis-Dark
 gtk-icon-theme-name=Tela-circle-dark
 gtk-cursor-theme-name=Vimix-cursors
 gtk-cursor-theme-size=24
-gtk-font-name=Adwaita Sans 11
+gtk-font-name=${UI_FONT}
 gtk-application-prefer-dark-theme=1
 gtk-enable-primary-paste=0"
 
@@ -325,9 +426,9 @@ apply_interface_gsettings() {
     apply_gsettings_key cursor-size 24
     apply_gsettings_key color-scheme 'prefer-dark'
     apply_gsettings_key accent-color 'blue'
-    apply_gsettings_key font-name 'Adwaita Sans 11'
-    apply_gsettings_key document-font-name 'Adwaita Sans 12'
-    apply_gsettings_key monospace-font-name 'Adwaita Mono 11'
+    apply_gsettings_key font-name "$UI_FONT"
+    apply_gsettings_key document-font-name "$DOC_FONT"
+    apply_gsettings_key monospace-font-name "$MONO_FONT"
     apply_gsettings_key clock-format '24h'
     apply_gsettings_key clock-show-date true
     apply_gsettings_key clock-show-seconds true
@@ -345,7 +446,7 @@ if command -v gsettings &> /dev/null && { is_gnome || command -v umbriel &> /dev
         fi
     elif command -v dbus-run-session &> /dev/null; then
         # Isolated bus for TTY/headless runs; failure is handled with a warning
-        if dbus-run-session -- bash -c "set -e; CONFIG_MODE='${CONFIG_MODE}'; $(declare -f only_missing apply_gsettings_key apply_interface_gsettings); apply_interface_gsettings" > /dev/null 2>&1; then
+        if dbus-run-session -- bash -c "set -e; CONFIG_MODE='${CONFIG_MODE}'; UI_FONT='${UI_FONT}'; DOC_FONT='${DOC_FONT}'; MONO_FONT='${MONO_FONT}'; $(declare -f only_missing apply_gsettings_key apply_interface_gsettings); apply_interface_gsettings" > /dev/null 2>&1; then
             echo -e "${C_GREEN}Interface gsettings applied (via dbus-run-session).${C_RESET}"
         else
             echo -e "${C_YELLOW}No active D-Bus session; interface gsettings can be applied after graphical login.${C_RESET}"

@@ -282,9 +282,9 @@ class SetupWindow(Adw.ApplicationWindow):
             noctalia_group = Adw.PreferencesGroup(
                 title="Umbriel & Noctalia",
                 description=(
-                    "Fedora 45 setup for Umbriel, Noctalia, Luciole, portals, shell completions, "
-                    "keybinds, Orchis-Dark, Tela-circle-dark and Vimix-cursors. "
-                    "Uses the update policy and only-missing mode from the General tab."
+                    "Fedora (Terra) and Debian 13+/sid (pkg.noctalia.dev) setup for Umbriel, "
+                    "Noctalia, Luciole, portals, keybinds, Orchis-Dark, Tela-circle-dark and "
+                    "Vimix-cursors. Uses the update policy and only-missing mode from the General tab."
                 ),
             )
             for module in noctalia_modules:
