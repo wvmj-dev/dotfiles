@@ -28,9 +28,8 @@ if [ ${#system_lines[@]} -eq 0 ]; then
     echo "System packages are up to date."
 elif confirm_updates "Pacotes do sistema" "${system_lines[@]}"; then
     if is_apt; then
-        sudo apt upgrade -y
-        sudo apt dist-upgrade -y
-        sudo apt autoremove -y
+        sudo apt-get full-upgrade -y
+        sudo apt-get autoremove -y
     else
         sudo dnf upgrade --refresh -y
         sudo dnf autoremove -y

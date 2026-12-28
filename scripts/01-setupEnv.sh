@@ -24,9 +24,7 @@ print_header "Cloning personal repositories"
 
 # repository name -> clone directory
 declare -A forks=(["grub2-theme"]="$HOME/dev/linux_projects/gnome/grub2/grub2-theme")
-if gnome_only "the GNOME extension repositories (hidetopbar, lockkeys and your own extensions)"; then
-    forks["hidetopbar"]="$HOME/dev/linux_projects/gnome/extensions/hidetopbar"
-    forks["gnome-shell-extension-lockkeys"]="$HOME/dev/linux_projects/gnome/extensions/gnome-shell-extension-lockkeys"
+if gnome_only "your own GNOME extension repositories"; then
     # Your own extensions, not on extensions.gnome.org: 11-gnomeSettings.sh installs them from here
     forks["hide-cursor-animated"]="$HOME/dev/linux_projects/gnome/extensions/hide-cursor-animated"
     forks["fast-gnome-menu"]="$HOME/dev/linux_projects/gnome/extensions/fast-gnome-menu"

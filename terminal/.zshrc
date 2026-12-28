@@ -59,14 +59,14 @@ SPACESHIP_PROMPT_SUFFIXES_SHOW=true
 SPACESHIP_PROMPT_DEFAULT_PREFIX="via "
 SPACESHIP_PROMPT_DEFAULT_SUFFIX=" "
 
-# USER  ->  "com jr"
+# USER  ->  "com usuario"
 SPACESHIP_USER_SHOW=always
 SPACESHIP_USER_PREFIX="com "
 SPACESHIP_USER_SUFFIX=""
 SPACESHIP_USER_COLOR="#005fd7"
 SPACESHIP_USER_COLOR_ROOT="red"
 
-# HOST  ->  "/nome-da-maquina"  (resultado: com jr/nome-da-maquina)
+# HOST  ->  "/nome-da-maquina"  (resultado: com usuario/nome-da-maquina)
 SPACESHIP_HOST_SHOW=always
 SPACESHIP_HOST_PREFIX="/"
 SPACESHIP_HOST_SUFFIX="$SPACESHIP_PROMPT_DEFAULT_SUFFIX"
@@ -155,21 +155,6 @@ esac
 
 # Rust
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
-
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$("$HOME/anaconda3/bin/conda" 'shell.zsh' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "$HOME/anaconda3/etc/profile.d/conda.sh" ]; then
-        . "$HOME/anaconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="$HOME/anaconda3/bin:$PATH"
-    fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
 
 # ============================================================
 #  Aliases

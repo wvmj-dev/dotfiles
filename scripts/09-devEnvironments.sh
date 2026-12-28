@@ -41,8 +41,13 @@ DEV_OPTIONS=(
     "claude|Claude Code (CLI)|CLI oficial da Anthropic (~/.local/bin)|$(cmd_installed_flag claude)"
     "agy|Antigravity CLI (agy)|CLI oficial do Antigravity (~/.local/bin)|$(cmd_installed_flag agy)"
 )
+EXT_DEV=(gettext zip dbus-daemon)
 if gnome_only "the GNOME extension development tools"; then
-    DEV_OPTIONS+=("gnome-ext|Dev de extensoes GNOME|gettext, zip, dbus-daemon e mutter-devkit|$(pkgs_all_installed_flag gettext zip dbus-daemon)")
+    shell_major="$(gnome-shell --version | awk '{ split($3, v, "."); print v[1] }')"
+    if is_dnf && [ "$shell_major" -ge 49 ]; then
+        EXT_DEV+=(mutter-devkit)
+    fi
+    DEV_OPTIONS+=("gnome-ext|Dev de extensoes GNOME|gettext, zip, dbus-daemon e mutter-devkit|$(pkgs_all_installed_flag "${EXT_DEV[@]}")")
 fi
 
 select_items "Ambientes e Ferramentas de Desenvolvimento" "${DEV_OPTIONS[@]}"
@@ -257,11 +262,6 @@ fi
 if is_selected gnome-ext; then
     print_header "Setting up GNOME extension development tools"
     ensure_apt_updated
-    EXT_DEV=(gettext zip dbus-daemon)
-    shell_major="$(gnome-shell --version | awk '{ split($3, v, "."); print v[1] }')"
-    if is_dnf && [ "$shell_major" -ge 49 ]; then
-        EXT_DEV+=(mutter-devkit)
-    fi
     install_missing_packages "${EXT_DEV[@]}"
     OFFER+=("${EXT_DEV[@]}")
 fi

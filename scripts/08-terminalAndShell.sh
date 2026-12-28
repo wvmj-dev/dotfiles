@@ -127,8 +127,8 @@ else
     echo -e "${C_YELLOW}Default shell changed. It applies on the next login.${C_RESET}"
 fi
 
-# Fix for bat on Ubuntu
-if is_apt; then
+# Fix for bat on Ubuntu/Debian (only when batcat is installed)
+if is_apt && [ -x /usr/bin/batcat ]; then
     mkdir -p "$HOME/.local/bin"
     ln -sf /usr/bin/batcat "$HOME/.local/bin/bat"
 fi
