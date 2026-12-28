@@ -73,25 +73,34 @@ gnome_core_selected=0
 if is_dnf; then
     # ─── A. Sistema, Rede, Audio, Firmware e Energia (Fedora) ─────────────────
     # Fedora packages PipeWire's PulseAudio layer as pipewire-pulseaudio (not pipewire-pulse).
-    # gnome-bluetooth is only a weak dependency of gnome-shell, so it is listed explicitly here.
+    # gnome-bluetooth and mesa-dri-drivers are only weak dependencies of gnome-shell/mutter,
+    # so they are listed explicitly here to avoid falling back to software rendering.
     select_items "A. Sistema, Rede, Audio, Firmware e Energia" \
         "firmware|linux-firmware|Firmware e drivers de hardware|$(pkg_installed_flag linux-firmware)|1" \
+        "graphics|Drivers Mesa (OpenGL/Vulkan)|mesa-dri-drivers e mesa-vulkan-drivers (aceleracao 3D)|$(pkgs_all_installed_flag mesa-dri-drivers mesa-vulkan-drivers)|1" \
         "wifi|NetworkManager-wifi|Suporte a redes Wi-Fi|$(pkg_installed_flag NetworkManager-wifi)|1" \
         "openvpn|OpenVPN (NM + GNOME)|NetworkManager-openvpn, plugin GNOME e openvpn|$(pkgs_all_installed_flag NetworkManager-openvpn NetworkManager-openvpn-gnome openvpn)|1" \
         "bluetooth|Bluetooth (bluez + GNOME)|bluez, bluez-tools e gnome-bluetooth|$(pkgs_all_installed_flag bluez bluez-tools gnome-bluetooth)|1" \
         "pipewire|Audio (PipeWire)|pipewire, wireplumber, pipewire-pulseaudio e pipewire-alsa|$(pkgs_all_installed_flag pipewire wireplumber pipewire-pulseaudio pipewire-alsa)|1" \
+        "printing|Impressoras e mDNS|cups e avahi (impressoras e descoberta na rede local)|$(pkgs_all_installed_flag cups avahi)|1" \
+        "power|Energia|power-profiles-daemon (perfis de energia)|$(pkg_installed_flag power-profiles-daemon)|1" \
         "camera|Webcam (PipeWire)|pipewire-plugin-libcamera (webcam em navegadores/OBS)|$(pkg_installed_flag pipewire-plugin-libcamera)|0" \
-        "power|Energia|power-profiles-daemon (perfis de energia)|$(pkg_installed_flag power-profiles-daemon)|1"
+        "hybrid-gpu|GPU hibrida|switcheroo-control (troca de GPU em notebooks)|$(pkg_installed_flag switcheroo-control)|0" \
+        "thunderbolt|Thunderbolt|bolt (docks e dispositivos Thunderbolt no GNOME)|$(pkg_installed_flag bolt)|0"
 
     for item in "${SELECTED_ITEMS[@]}"; do
         case "$item" in
-            firmware)  PACKAGES+=(linux-firmware) ;;
-            wifi)      PACKAGES+=(NetworkManager-wifi) ;;
-            openvpn)   PACKAGES+=(NetworkManager-openvpn NetworkManager-openvpn-gnome openvpn) ;;
-            bluetooth) PACKAGES+=(bluez bluez-tools gnome-bluetooth) ;;
-            pipewire)  PACKAGES+=(pipewire wireplumber pipewire-pulseaudio pipewire-alsa) ;;
-            camera)    PACKAGES+=(pipewire-plugin-libcamera) ;;
-            power)     PACKAGES+=(power-profiles-daemon) ;;
+            firmware)    PACKAGES+=(linux-firmware) ;;
+            graphics)    PACKAGES+=(mesa-dri-drivers mesa-vulkan-drivers) ;;
+            wifi)        PACKAGES+=(NetworkManager-wifi) ;;
+            openvpn)     PACKAGES+=(NetworkManager-openvpn NetworkManager-openvpn-gnome openvpn) ;;
+            bluetooth)   PACKAGES+=(bluez bluez-tools gnome-bluetooth) ;;
+            pipewire)    PACKAGES+=(pipewire wireplumber pipewire-pulseaudio pipewire-alsa) ;;
+            printing)    PACKAGES+=(cups avahi) ;;
+            power)       PACKAGES+=(power-profiles-daemon) ;;
+            camera)      PACKAGES+=(pipewire-plugin-libcamera) ;;
+            hybrid-gpu)  PACKAGES+=(switcheroo-control) ;;
+            thunderbolt) PACKAGES+=(bolt) ;;
         esac
     done
 
@@ -102,8 +111,8 @@ if is_dnf; then
         "gnome-core|GNOME Core + GDM|gnome-shell, gdm, nautilus, control-center, portal, keyring e ibus|$(pkgs_all_installed_flag gnome-shell gdm nautilus gnome-control-center xdg-desktop-portal-gnome gnome-keyring gnome-keyring-pam ibus)|1" \
         "ptyxis|Ptyxis|Terminal padrao moderno do GNOME|$(pkg_installed_flag ptyxis)|1" \
         "gvfs|GVFS (MTP/SMB/FUSE)|Lixeira, Android (MTP), rede (SMB) e gvfs-fuse|$(pkgs_all_installed_flag gvfs gvfs-mtp gvfs-smb gvfs-fuse)|1" \
-        "thumbnails|Miniaturas no Nautilus|glycin-thumbnailer e gst-thumbnailers|$(pkgs_all_installed_flag glycin-thumbnailer gst-thumbnailers)|0" \
-        "fonts|Fontes Adwaita + Emoji|adwaita-fonts-all e google-noto-color-emoji-fonts|$(pkgs_all_installed_flag adwaita-fonts-all google-noto-color-emoji-fonts)|1" \
+        "thumbnails|Miniaturas no Nautilus|glycin-thumbnailer e gst-thumbnailers|$(pkgs_all_installed_flag glycin-thumbnailer gst-thumbnailers)|1" \
+        "fonts|Fontes GNOME, Web e Docs|adwaita, emoji, liberation e noto-sans|$(pkgs_all_installed_flag adwaita-fonts-all google-noto-color-emoji-fonts liberation-fonts-all google-noto-sans-fonts)|1" \
         "gui-deps|Deps da GUI do dotfiles|python3-gobject, libadwaita e vte291-gtk4 (./app.sh --gui)|$(pkgs_all_installed_flag python3-gobject libadwaita vte291-gtk4)|0"
 
     for item in "${SELECTED_ITEMS[@]}"; do
@@ -115,27 +124,29 @@ if is_dnf; then
             ptyxis)     PACKAGES+=(ptyxis) ;;
             gvfs)       PACKAGES+=(gvfs gvfs-mtp gvfs-smb gvfs-fuse) ;;
             thumbnails) PACKAGES+=(glycin-thumbnailer gst-thumbnailers) ;;
-            fonts)      PACKAGES+=(adwaita-fonts-all google-noto-color-emoji-fonts) ;;
+            fonts)      PACKAGES+=(adwaita-fonts-all google-noto-color-emoji-fonts liberation-fonts-all google-noto-sans-fonts) ;;
             gui-deps)   PACKAGES+=(python3-gobject libadwaita vte291-gtk4) ;;
         esac
     done
 
     # ─── C. Utilitarios e Apps Basicos do GNOME (Fedora) ──────────────────────
     select_items "C. Utilitarios e Apps Basicos do GNOME" \
-        "evince|Evince|Leitor de PDF classico do GNOME|$(pkg_installed_flag evince)|1" \
-        "papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|0" \
+        "papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|1" \
         "loupe|Loupe|Visualizador de imagens do GNOME|$(pkg_installed_flag loupe)|1" \
         "gnome-calculator|GNOME Calculator|Calculadora|$(pkg_installed_flag gnome-calculator)|1" \
-        "mpv|mpv|Player de video leve|$(pkg_installed_flag mpv)|1" \
-        "totem|Totem|Player de video classico do GNOME|$(pkg_installed_flag totem)|1" \
-        "showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|0" \
-        "gnome-text-editor|GNOME Text Editor|Editor de texto simples|$(pkg_installed_flag gnome-text-editor)|0" \
-        "gnome-disk-utility|GNOME Disks|Gerenciador de discos, particoes e LUKS|$(pkg_installed_flag gnome-disk-utility)|0" \
-        "file-roller|File Roller|Gerenciador de arquivos compactados|$(pkg_installed_flag file-roller)|0" \
-        "gnome-software|GNOME Software|Loja grafica de aplicativos (com suporte a Flatpak)|$(pkg_installed_flag gnome-software)|0"
+        "showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|1" \
+        "gnome-text-editor|GNOME Text Editor|Editor de texto simples|$(pkg_installed_flag gnome-text-editor)|1" \
+        "gnome-disk-utility|GNOME Disks|Gerenciador de discos, particoes e LUKS|$(pkg_installed_flag gnome-disk-utility)|1" \
+        "gnome-system-monitor|GNOME System Monitor|Monitor grafico de CPU, RAM e processos|$(pkg_installed_flag gnome-system-monitor)|1" \
+        "file-roller|File Roller + 7zip/unzip|Gerenciador de arquivos compactados (.zip, .7z, etc.)|$(pkgs_all_installed_flag file-roller 7zip unzip)|1" \
+        "gnome-software|GNOME Software|Loja grafica de aplicativos (com suporte a Flatpak)|$(pkg_installed_flag gnome-software)|1"
 
     for item in "${SELECTED_ITEMS[@]}"; do
-        PACKAGES+=("$item")
+        if [ "$item" = "file-roller" ]; then
+            PACKAGES+=(file-roller 7zip unzip)
+        else
+            PACKAGES+=("$item")
+        fi
     done
 
 elif is_apt; then
@@ -150,22 +161,30 @@ elif is_apt; then
 
     select_items "A. Sistema, Rede, Audio, Firmware e Energia" \
         "firmware|Firmware de hardware|$FW_DESC|$(pkgs_all_installed_flag "${FW_PKGS[@]}")|1" \
+        "graphics|Drivers Mesa (OpenGL/Vulkan)|libgl1-mesa-dri e mesa-vulkan-drivers (aceleracao 3D)|$(pkgs_all_installed_flag libgl1-mesa-dri mesa-vulkan-drivers)|1" \
         "wifi|NetworkManager + Wi-Fi|network-manager e wpasupplicant|$(pkgs_all_installed_flag network-manager wpasupplicant)|1" \
         "openvpn|OpenVPN (NM + GNOME)|network-manager-openvpn, plugin GNOME e openvpn|$(pkgs_all_installed_flag network-manager-openvpn network-manager-openvpn-gnome openvpn)|1" \
         "bluetooth|Bluetooth (bluez + GNOME)|bluez, bluez-tools e gnome-bluetooth-sendto|$(pkgs_all_installed_flag bluez bluez-tools gnome-bluetooth-sendto)|1" \
         "pipewire|Audio (PipeWire)|pipewire, wireplumber, pipewire-pulse e pipewire-alsa|$(pkgs_all_installed_flag pipewire wireplumber pipewire-pulse pipewire-alsa)|1" \
+        "printing|Impressoras e mDNS|cups e avahi-daemon (impressoras e descoberta na rede local)|$(pkgs_all_installed_flag cups avahi-daemon)|1" \
+        "power|Energia|power-profiles-daemon (perfis de energia)|$(pkg_installed_flag power-profiles-daemon)|1" \
         "camera|Webcam (PipeWire)|pipewire-libcamera (webcam em navegadores/OBS)|$(pkg_installed_flag pipewire-libcamera)|0" \
-        "power|Energia|power-profiles-daemon (perfis de energia)|$(pkg_installed_flag power-profiles-daemon)|1"
+        "hybrid-gpu|GPU hibrida|switcheroo-control (troca de GPU em notebooks)|$(pkg_installed_flag switcheroo-control)|0" \
+        "thunderbolt|Thunderbolt|bolt (docks e dispositivos Thunderbolt no GNOME)|$(pkg_installed_flag bolt)|0"
 
     for item in "${SELECTED_ITEMS[@]}"; do
         case "$item" in
-            firmware)  PACKAGES+=("${FW_PKGS[@]}") ;;
-            wifi)      PACKAGES+=(network-manager wpasupplicant) ;;
-            openvpn)   PACKAGES+=(network-manager-openvpn network-manager-openvpn-gnome openvpn) ;;
-            bluetooth) PACKAGES+=(bluez bluez-tools gnome-bluetooth-sendto) ;;
-            pipewire)  PACKAGES+=(pipewire wireplumber pipewire-pulse pipewire-alsa) ;;
-            camera)    PACKAGES+=(pipewire-libcamera) ;;
-            power)     PACKAGES+=(power-profiles-daemon) ;;
+            firmware)    PACKAGES+=("${FW_PKGS[@]}") ;;
+            graphics)    PACKAGES+=(libgl1-mesa-dri mesa-vulkan-drivers) ;;
+            wifi)        PACKAGES+=(network-manager wpasupplicant) ;;
+            openvpn)     PACKAGES+=(network-manager-openvpn network-manager-openvpn-gnome openvpn) ;;
+            bluetooth)   PACKAGES+=(bluez bluez-tools gnome-bluetooth-sendto) ;;
+            pipewire)    PACKAGES+=(pipewire wireplumber pipewire-pulse pipewire-alsa) ;;
+            printing)    PACKAGES+=(cups avahi-daemon) ;;
+            power)       PACKAGES+=(power-profiles-daemon) ;;
+            camera)      PACKAGES+=(pipewire-libcamera) ;;
+            hybrid-gpu)  PACKAGES+=(switcheroo-control) ;;
+            thunderbolt) PACKAGES+=(bolt) ;;
         esac
     done
 
@@ -178,8 +197,8 @@ elif is_apt; then
     fi
     CORE_OPTIONS+=(
         "gvfs|GVFS (MTP/SMB/FUSE)|gvfs, gvfs-backends e gvfs-fuse|$(pkgs_all_installed_flag gvfs gvfs-backends gvfs-fuse)|1"
-        "thumbnails|Miniaturas de video|ffmpegthumbnailer para o Nautilus|$(pkg_installed_flag ffmpegthumbnailer)|0"
-        "fonts|Fontes GNOME + Emoji|fonts-cantarell, fonts-inter e fonts-noto-color-emoji|$(pkgs_all_installed_flag fonts-cantarell fonts-inter fonts-noto-color-emoji)|1"
+        "thumbnails|Miniaturas de video|ffmpegthumbnailer para o Nautilus|$(pkg_installed_flag ffmpegthumbnailer)|1"
+        "fonts|Fontes GNOME, Web e Docs|cantarell, inter, emoji, liberation e noto-core|$(pkgs_all_installed_flag fonts-cantarell fonts-inter fonts-noto-color-emoji fonts-liberation fonts-noto-core)|1"
         "gui-deps|Deps da GUI do dotfiles|python3-gi, gir1.2-adw-1 e gir1.2-vte-3.91 (./app.sh --gui)|$(pkgs_all_installed_flag python3-gi gir1.2-adw-1 gir1.2-vte-3.91)|0"
     )
 
@@ -194,44 +213,45 @@ elif is_apt; then
             ptyxis)     PACKAGES+=(ptyxis) ;;
             gvfs)       PACKAGES+=(gvfs gvfs-backends gvfs-fuse) ;;
             thumbnails) PACKAGES+=(ffmpegthumbnailer) ;;
-            fonts)      PACKAGES+=(fonts-cantarell fonts-inter fonts-noto-color-emoji) ;;
+            fonts)      PACKAGES+=(fonts-cantarell fonts-inter fonts-noto-color-emoji fonts-liberation fonts-noto-core) ;;
             gui-deps)   PACKAGES+=(python3-gi gir1.2-adw-1 gir1.2-vte-3.91) ;;
         esac
     done
 
     # ─── C. Utilitarios e Apps Basicos do GNOME (Debian/Ubuntu) ───────────────
-    APP_OPTIONS=(
-        "evince|Evince|Leitor de PDF classico do GNOME|$(pkg_installed_flag evince)|1"
-    )
+    APP_OPTIONS=()
     if apt_has papers; then
-        APP_OPTIONS+=("papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|0")
+        APP_OPTIONS+=("papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|1")
+    else
+        APP_OPTIONS+=("evince|Evince|Leitor de PDF do GNOME|$(pkg_installed_flag evince)|1")
     fi
     if apt_has loupe; then
         APP_OPTIONS+=("loupe|Loupe|Visualizador de imagens do GNOME|$(pkg_installed_flag loupe)|1")
     fi
     APP_OPTIONS+=(
         "gnome-calculator|GNOME Calculator|Calculadora|$(pkg_installed_flag gnome-calculator)|1"
-        "mpv|mpv|Player de video leve|$(pkg_installed_flag mpv)|1"
-        "totem|Totem|Player de video classico do GNOME|$(pkg_installed_flag totem)|1"
     )
     if apt_has showtime; then
-        APP_OPTIONS+=("showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|0")
+        APP_OPTIONS+=("showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|1")
+    else
+        APP_OPTIONS+=("totem|Totem|Player de video do GNOME|$(pkg_installed_flag totem)|1")
     fi
     APP_OPTIONS+=(
-        "gnome-text-editor|GNOME Text Editor|Editor de texto simples|$(pkg_installed_flag gnome-text-editor)|0"
-        "gnome-disk-utility|GNOME Disks|Gerenciador de discos, particoes e LUKS|$(pkg_installed_flag gnome-disk-utility)|0"
-        "file-roller|File Roller|Gerenciador de arquivos compactados|$(pkg_installed_flag file-roller)|0"
-        "gnome-software|GNOME Software|Loja grafica de aplicativos (com suporte a Flatpak)|$(pkgs_all_installed_flag gnome-software gnome-software-plugin-flatpak)|0"
+        "gnome-text-editor|GNOME Text Editor|Editor de texto simples|$(pkg_installed_flag gnome-text-editor)|1"
+        "gnome-disk-utility|GNOME Disks|Gerenciador de discos, particoes e LUKS|$(pkg_installed_flag gnome-disk-utility)|1"
+        "gnome-system-monitor|GNOME System Monitor|Monitor grafico de CPU, RAM e processos|$(pkg_installed_flag gnome-system-monitor)|1"
+        "file-roller|File Roller + 7zip/unzip|Gerenciador de arquivos compactados (.zip, .7z, etc.)|$(pkgs_all_installed_flag file-roller 7zip unzip)|1"
+        "gnome-software|GNOME Software|Loja grafica de aplicativos (com suporte a Flatpak)|$(pkgs_all_installed_flag gnome-software gnome-software-plugin-flatpak)|1"
     )
 
     select_items "C. Utilitarios e Apps Basicos do GNOME" "${APP_OPTIONS[@]}"
 
     for item in "${SELECTED_ITEMS[@]}"; do
-        if [ "$item" = "gnome-software" ]; then
-            PACKAGES+=(gnome-software gnome-software-plugin-flatpak)
-        else
-            PACKAGES+=("$item")
-        fi
+        case "$item" in
+            gnome-software) PACKAGES+=(gnome-software gnome-software-plugin-flatpak) ;;
+            file-roller)    PACKAGES+=(file-roller 7zip unzip) ;;
+            *)              PACKAGES+=("$item") ;;
+        esac
     done
 fi
 

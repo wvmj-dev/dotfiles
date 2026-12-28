@@ -129,23 +129,9 @@ if is_apt; then
 
     GUI_OPTIONS=(
         "vlc|VLC|Player multimidia completo|$(pkg_installed_flag vlc)|1"
-        "mpv|mpv|Player de video leve|$(pkg_installed_flag mpv)|0"
-        "totem|Totem|Player de video classico do GNOME|$(pkg_installed_flag totem)|0"
-        "tilix|Tilix|Terminal com divisao de paineis|$(pkg_installed_flag tilix)|1"
         "gimp|GIMP|Editor de imagens|$(pkg_installed_flag gimp)|1"
         "obs-studio|OBS Studio|Gravacao de tela e transmissao|$(pkg_installed_flag obs-studio)|1"
-        "evince|Evince|Leitor de PDF do GNOME|$(pkg_installed_flag evince)|0"
-        "gnome-calculator|GNOME Calculator|Calculadora|$(pkg_installed_flag gnome-calculator)|0"
     )
-    if apt_has showtime; then
-        GUI_OPTIONS+=("showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|0")
-    fi
-    if apt_has papers; then
-        GUI_OPTIONS+=("papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|0")
-    fi
-    if apt_has loupe; then
-        GUI_OPTIONS+=("loupe|Loupe|Visualizador de imagens do GNOME|$(pkg_installed_flag loupe)|0")
-    fi
     if [ "$GNOME" -eq 1 ]; then
         GUI_OPTIONS+=(
             "gnome-tweaks|GNOME Tweaks|Ajustes avancados do GNOME|$(pkg_installed_flag gnome-tweaks)|1"
@@ -238,7 +224,6 @@ elif is_dnf; then
         "fzf|fzf|Busca fuzzy no terminal|$(pkg_installed_flag fzf)" \
         "htop|htop|Monitor interativo de processos|$(pkg_installed_flag htop)" \
         "bat|bat|cat com destaque de sintaxe|$(pkg_installed_flag bat)" \
-        "eza|eza|Listagem moderna de arquivos|$(pkg_installed_flag eza)" \
         "zoxide|zoxide|Navegacao rapida de diretorios|$(pkg_installed_flag zoxide)" \
         "tldr|tldr|Paginas de ajuda resumidas|$(pkg_installed_flag tldr)" \
         "curl|curl|Transferencia de dados via URL|$(pkg_installed_flag curl)" \
@@ -249,17 +234,8 @@ elif is_dnf; then
 
     GUI_OPTIONS=(
         "vlc|VLC|Player multimidia completo|$(pkg_installed_flag vlc)|1"
-        "mpv|mpv|Player de video leve|$(pkg_installed_flag mpv)|0"
-        "totem|Totem|Player de video classico do GNOME|$(pkg_installed_flag totem)|0"
-        "showtime|Showtime|Player de video moderno do GNOME|$(pkg_installed_flag showtime)|0"
-        "tilix|Tilix|Terminal com divisao de paineis|$(pkg_installed_flag tilix)|1"
-        "ptyxis|Ptyxis|Terminal moderno do GNOME|$(pkg_installed_flag ptyxis)|0"
         "gimp|GIMP|Editor de imagens|$(pkg_installed_flag gimp)|1"
         "obs-studio|OBS Studio|Gravacao de tela e transmissao|$(pkg_installed_flag obs-studio)|1"
-        "evince|Evince|Leitor de PDF classico do GNOME|$(pkg_installed_flag evince)|0"
-        "papers|Papers|Leitor de PDF moderno do GNOME|$(pkg_installed_flag papers)|0"
-        "loupe|Loupe|Visualizador de imagens do GNOME|$(pkg_installed_flag loupe)|0"
-        "gnome-calculator|GNOME Calculator|Calculadora|$(pkg_installed_flag gnome-calculator)|0"
     )
     if [ "$GNOME" -eq 1 ]; then
         GUI_OPTIONS+=("gnome-tweaks|GNOME Tweaks|Ajustes avancados do GNOME|$(pkg_installed_flag gnome-tweaks)|1")
@@ -270,12 +246,12 @@ elif is_dnf; then
     select_items "3. Desenvolvimento e Linguagens" \
         "build-tools|Ferramentas de build|make, cmake, gcc, gcc-c++, openssl-devel e @development-tools|$(pkgs_all_installed_flag make cmake gcc gcc-c++ openssl-devel)|1" \
         "python|Python + pip|python3 e python3-pip|$(pkgs_all_installed_flag python3 python3-pip)|1" \
-        "java|Java + Maven|java-25-openjdk-devel, java-latest-openjdk-devel e maven|$(pkgs_all_installed_flag java-25-openjdk-devel java-latest-openjdk-devel maven)|1"
+        "java|Java + Maven|java-25-openjdk-devel (LTS) e maven|$(pkgs_all_installed_flag java-25-openjdk-devel maven)|1"
     for item in "${SELECTED_ITEMS[@]}"; do
         case "$item" in
             build-tools) PACKAGES+=(make cmake gcc gcc-c++ openssl-devel @development-tools) ;;
             python)      PACKAGES+=(python3 python3-pip) ;;
-            java)        PACKAGES+=(java-25-openjdk-devel java-latest-openjdk-devel maven) ;;
+            java)        PACKAGES+=(java-25-openjdk-devel maven) ;;
         esac
     done
 
