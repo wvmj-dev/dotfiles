@@ -12,7 +12,8 @@ print_header "Installing Theme Dependencies"
 
 # sassc compiles the Orchis CSS (GNOME only). inkscape/optipng are only used by the theme
 # authors' asset render scripts, not by install.sh (Inkscape itself is a Flatpak).
-# The plymouth packages provide plymouth-set-default-theme and the script plugin.
+# The plymouth packages provide plymouth-set-default-theme (plymouth-scripts on Fedora),
+# the script plugin and the label plugin (needed to render text/prompts in themes).
 THEME_DEPS=()
 if is_gnome; then
     THEME_DEPS+=(sassc)
@@ -21,7 +22,7 @@ if is_apt; then
     sudo apt update
     install_packages "10 - dependencias de temas" "${THEME_DEPS[@]}" plymouth plymouth-themes
 elif is_dnf; then
-    install_packages "10 - dependencias de temas" "${THEME_DEPS[@]}" plymouth plymouth-plugin-script
+    install_packages "10 - dependencias de temas" "${THEME_DEPS[@]}" plymouth plymouth-scripts plymouth-plugin-script plymouth-plugin-label
 fi
 
 ensure_command git git git
@@ -29,37 +30,6 @@ ensure_command git git git
 temp_dir=$(mktemp -d)
 cleanup() { rm -rf "$temp_dir"; }
 trap cleanup EXIT
-
-# Returns 0 when $1 exists in any of the directories given after it
-theme_installed() {
-    local name=$1 dir
-    shift
-    for dir in "$@"; do
-        [ -e "$dir/$name" ] && return 0
-    done
-    return 1
-}
-
-# $1: name, $2: repository URL, remaining arguments go to the repository's install.sh.
-# The installed commit is recorded, so later runs can tell whether upstream has news.
-install_from_repo() {
-    local name=$1 repo=$2
-    shift 2
-    echo "Downloading $name..."
-    rm -rf "${temp_dir:?}/$name"
-    git clone --depth=1 "$repo" "$temp_dir/$name"
-    (cd "$temp_dir/$name" && ./install.sh "$@")
-    record_version "$name" "$(git -C "$temp_dir/$name" rev-parse --short=12 HEAD)"
-}
-
-# Latest commit of a repository (12 characters, as recorded), or nothing if unreachable.
-# The empty result is handled by the callers ("could not check"), hence the || true.
-remote_head() {
-    git ls-remote "$1" HEAD 2> /dev/null | cut -c1-12 || true
-}
-
-THEME_DIRS=("$HOME/.themes" "$HOME/.local/share/themes" "${XDG_DATA_HOME:-$HOME/.local/share}/themes")
-ICON_DIRS=("$HOME/.local/share/icons" "$HOME/.icons")
 
 # ─── GNOME Themes (Orchis, Tela Circle, Vimix) ────────────────────────────────
 # Names must match style/gnome/dconf/desktop.ini (Orchis-Dark, Tela-circle-dark, Vimix-cursors),
@@ -70,38 +40,12 @@ print_header "Installing Orchis Theme, Tela Circle Icons & Vimix Cursors"
 # Orchis in the default color (Orchis, -Dark, -Light and their sizes), Tela Circle in the
 # standard color (Tela-circle, -dark, -light), Vimix cursors.
 THEMES=(
-    "Orchis-theme|https://github.com/vinceliuice/Orchis-theme.git|Orchis|theme"
-    "Tela-circle-icon-theme|https://github.com/vinceliuice/Tela-circle-icon-theme.git|Tela-circle|icon"
+    "Orchis-theme|https://github.com/vinceliuice/Orchis-theme.git|Orchis-Dark|theme"
+    "Tela-circle-icon-theme|https://github.com/vinceliuice/Tela-circle-icon-theme.git|Tela-circle-dark|icon"
     "Vimix-cursors|https://github.com/vinceliuice/Vimix-cursors.git|Vimix-cursors|icon"
 )
-if ! gnome_only "the GNOME themes"; then
-    THEMES=()
-fi
-theme_lines=()
-theme_updates=()
-for entry in "${THEMES[@]}"; do
-    IFS='|' read -r name repo folder kind <<< "$entry"
-    if [ "$kind" = "theme" ]; then dirs=("${THEME_DIRS[@]}"); else dirs=("${ICON_DIRS[@]}"); fi
-    if ! theme_installed "$folder" "${dirs[@]}"; then
-        install_from_repo "$name" "$repo"
-        continue
-    fi
-    latest="$(remote_head "$repo")"
-    current="$(recorded_version "$name")"
-    if [ -z "$latest" ]; then
-        echo -e "${C_YELLOW}$name is installed; could not check for a newer version.${C_RESET}"
-    elif [ "$current" != "$latest" ]; then
-        theme_lines+=("$name $current -> $latest")
-        theme_updates+=("$entry")
-    else
-        echo -e "${C_YELLOW}$name is installed and up to date.${C_RESET}"
-    fi
-done
-if confirm_updates "Temas (GTK, icones e cursores)" "${theme_lines[@]}"; then
-    for entry in "${theme_updates[@]}"; do
-        IFS='|' read -r name repo _ _ <<< "$entry"
-        install_from_repo "$name" "$repo"
-    done
+if gnome_only "the GNOME themes"; then
+    install_git_themes "Temas (GTK, icones e cursores)" "$temp_dir" "${THEMES[@]}"
 fi
 
 # ─── GRUB Configuration ───────────────────────────────────────────────────────
@@ -267,7 +211,7 @@ elif [ "$(current_plymouth_theme)" != "$PLYMOUTH_THEME" ]; then
     fi
     set_plymouth_theme "$PLYMOUTH_THEME"
 else
-    latest="$(remote_head "$PLYMOUTH_REPO")"
+    latest="$(remote_git_head "$PLYMOUTH_REPO")"
     current="$(recorded_version "plymouth-$PLYMOUTH_THEME")"
     if [ -n "$latest" ] && [ "$current" != "$latest" ] \
         && confirm_updates "Tela de boot (Plymouth)" "$PLYMOUTH_THEME $current -> $latest"; then

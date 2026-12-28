@@ -352,13 +352,14 @@ choose_number() {
 }
 
 # ─── Interactive multi-select per section ─────────────────────────────────────
-# Lets the user pick which items to install in a section, or install everything in it.
+# Lets the user pick which items to install in a section, or install defaults/all.
 # Usage: select_items "Section title" "id|Label|Description[|installed[|default_in_all]]" ...
 # Sets SELECTED_ITEMS=() with the chosen ids.
-# - Interactive: numbers/ranges ("1 3 5-8"), 'a'/Enter = all items in section, 'n'/Ctrl+D = skip.
+# - Interactive: numbers/ranges ("1 3 5-8"), 'd'/Enter = defaults (or all when none are
+#   optional), 'a' = all items in section, 'n'/Ctrl+D = skip.
 # - DOTFILES_SELECT_ALL=1: selects every item without prompting.
 # - DOTFILES_RUN_ALL=1 or no terminal: selects every item with default_in_all=1 (default: 1),
-#   avoiding installing mutually redundant alternatives in unattended --all runs.
+#   avoiding installing optional extras in unattended --all runs.
 select_items() {
     local title=$1
     shift
@@ -367,15 +368,21 @@ select_items() {
         return 0
     fi
 
-    local ids=() labels=() descs=() installed_flags=() auto_flags=()
-    local entry id label desc inst auto
+    local ids=() labels=() descs=() installed_flags=() auto_flags=() default_ids=()
+    local entry id label desc inst auto has_optional=0
     for entry in "$@"; do
         IFS='|' read -r id label desc inst auto <<< "$entry"
         ids+=("$id")
         labels+=("${label:-$id}")
         descs+=("${desc:-}")
         installed_flags+=("${inst:-0}")
-        auto_flags+=("${auto:-1}")
+        auto="${auto:-1}"
+        auto_flags+=("$auto")
+        if [ "$auto" = "1" ]; then
+            default_ids+=("$id")
+        else
+            has_optional=1
+        fi
     done
 
     if [ "${DOTFILES_SELECT_ALL:-0}" = "1" ]; then
@@ -385,12 +392,7 @@ select_items() {
     fi
 
     if [ ! -t 0 ] || [ "${DOTFILES_RUN_ALL:-0}" = "1" ]; then
-        local i
-        for i in "${!ids[@]}"; do
-            if [ "${auto_flags[$i]}" = "1" ]; then
-                SELECTED_ITEMS+=("${ids[$i]}")
-            fi
-        done
+        SELECTED_ITEMS=("${default_ids[@]}")
         echo -e "${C_DIM}  $title: selecionando ${#SELECTED_ITEMS[@]} de ${#ids[@]} item(ns) padrao (modo automatico).${C_RESET}"
         return 0
     fi
@@ -399,8 +401,11 @@ select_items() {
     local i status_tag
     for i in "${!ids[@]}"; do
         status_tag=""
+        if [ "${auto_flags[$i]}" = "0" ]; then
+            status_tag+=" ${C_YELLOW}[opcional]${C_RESET}"
+        fi
         if [ "${installed_flags[$i]}" = "1" ]; then
-            status_tag=" ${C_GREEN}[instalado]${C_RESET}"
+            status_tag+=" ${C_GREEN}[instalado]${C_RESET}"
         fi
         if [ -n "${descs[$i]}" ]; then
             printf "  ${C_CYAN}[%2d]${C_RESET} %-24s ${C_DIM}%s${C_RESET}%b\n" \
@@ -409,14 +414,25 @@ select_items() {
             printf "  ${C_CYAN}[%2d]${C_RESET} %s%b\n" "$((i + 1))" "${labels[$i]}" "$status_tag"
         fi
     done
-    printf "  ${C_GREEN}[ a]${C_RESET} ${C_BOLD}Instalar TODOS desta secao${C_RESET}\n"
+    if [ "$has_optional" -eq 1 ]; then
+        printf "  ${C_GREEN}[ d]${C_RESET} ${C_BOLD}Instalar PADROES desta secao (%d de %d)${C_RESET}\n" \
+            "${#default_ids[@]}" "${#ids[@]}"
+        printf "  ${C_GREEN}[ a]${C_RESET} Instalar TODOS desta secao (inclui opcionais)\n"
+    else
+        printf "  ${C_GREEN}[ a]${C_RESET} ${C_BOLD}Instalar TODOS desta secao${C_RESET}\n"
+    fi
     printf "  ${C_YELLOW}[ n]${C_RESET} Nenhum (pular esta secao)\n"
+
+    local prompt="  Escolha (ex: 1 3 5-8), 'a' todos, 'n' nenhum [Enter = todos]: "
+    if [ "$has_optional" -eq 1 ]; then
+        prompt="  Escolha (ex: 1 3 5-8), 'd' padroes, 'a' todos, 'n' nenhum [Enter = padroes]: "
+    fi
 
     local answer lower normalized token start end num valid
     local tokens=() picked=() seen=()
     while true; do
         # Ctrl+D (EOF) skips safely instead of installing everything unexpectedly
-        if ! read -r -p "  Escolha (ex: 1 3 5-8), 'a' todos, 'n' nenhum [Enter = todos]: " answer; then
+        if ! read -r -p "$prompt" answer; then
             echo ""
             answer="n"
         fi
@@ -424,7 +440,22 @@ select_items() {
         answer="${answer%"${answer##*[![:space:]]}"}"
         lower="${answer,,}"
 
-        if [ -z "$lower" ] || [ "$lower" = "a" ] || [ "$lower" = "all" ] \
+        if [ -z "$lower" ]; then
+            if [ "$has_optional" -eq 1 ]; then
+                SELECTED_ITEMS=("${default_ids[@]}")
+                echo -e "${C_DIM}  Selecionados: padroes (${#SELECTED_ITEMS[@]} de ${#ids[@]}).${C_RESET}"
+            else
+                SELECTED_ITEMS=("${ids[@]}")
+                echo -e "${C_DIM}  Selecionados: todos (${#SELECTED_ITEMS[@]}).${C_RESET}"
+            fi
+            return 0
+        fi
+        if [ "$lower" = "d" ] || [ "$lower" = "default" ] || [ "$lower" = "padrao" ] || [ "$lower" = "padroes" ]; then
+            SELECTED_ITEMS=("${default_ids[@]}")
+            echo -e "${C_DIM}  Selecionados: padroes (${#SELECTED_ITEMS[@]} de ${#ids[@]}).${C_RESET}"
+            return 0
+        fi
+        if [ "$lower" = "a" ] || [ "$lower" = "all" ] \
             || [ "$lower" = "t" ] || [ "$lower" = "todos" ] || [ "$lower" = "tudo" ]; then
             SELECTED_ITEMS=("${ids[@]}")
             echo -e "${C_DIM}  Selecionados: todos (${#SELECTED_ITEMS[@]}).${C_RESET}"
@@ -475,7 +506,7 @@ select_items() {
             echo -e "${C_DIM}  Selecionados: ${#SELECTED_ITEMS[@]} de ${#ids[@]} item(ns).${C_RESET}"
             return 0
         fi
-        echo -e "${C_YELLOW}  Entrada invalida. Use numeros de 1 a ${#ids[@]} (ex: 1 3 5-7), 'a' ou 'n'.${C_RESET}"
+        echo -e "${C_YELLOW}  Entrada invalida. Use numeros de 1 a ${#ids[@]} (ex: 1 3 5-7), 'd', 'a' ou 'n'.${C_RESET}"
     done
 }
 
@@ -773,5 +804,78 @@ recorded_version() {
         cat "$VERSIONS_DIR/$1"
     else
         echo "desconhecida"
+    fi
+}
+
+# Latest commit of a remote git repository (12 characters, as recorded), or nothing when
+# unreachable. Callers handle the empty result ("could not check"), hence the || true.
+remote_git_head() {
+    git ls-remote "$1" HEAD 2> /dev/null | cut -c1-12 || true
+}
+
+# Installs and updates GTK/icon/cursor themes from git repositories (used by modules 10 and 17).
+# Usage: install_git_themes "Update group title" "$temp_dir" "name|repo|folder|theme|icon" ...
+install_git_themes() {
+    local title=$1 work_dir=$2
+    shift 2
+    if [ $# -eq 0 ]; then
+        return 0
+    fi
+
+    ensure_command git git git
+    mkdir -p "$HOME/.themes" "$HOME/.local/share/icons"
+
+    local theme_dirs=("$HOME/.themes" "$HOME/.local/share/themes" "${XDG_DATA_HOME:-$HOME/.local/share}/themes")
+    local icon_dirs=("$HOME/.local/share/icons" "$HOME/.icons")
+    local entry name repo folder kind dir found latest current
+    local dirs=() theme_lines=() theme_updates=()
+
+    _install_one_git_theme() {
+        local t_name=$1 t_repo=$2
+        echo "Downloading $t_name..."
+        rm -rf "${work_dir:?}/$t_name"
+        git clone --depth=1 "$t_repo" "$work_dir/$t_name"
+        (
+            cd "$work_dir/$t_name" || exit
+            ./install.sh
+        )
+        record_version "$t_name" "$(git -C "$work_dir/$t_name" rev-parse --short=12 HEAD)"
+    }
+
+    for entry in "$@"; do
+        IFS='|' read -r name repo folder kind <<< "$entry"
+        if [ "$kind" = "theme" ]; then
+            dirs=("${theme_dirs[@]}")
+        else
+            dirs=("${icon_dirs[@]}")
+        fi
+        found=0
+        for dir in "${dirs[@]}"; do
+            if [ -e "$dir/$folder" ]; then
+                found=1
+                break
+            fi
+        done
+        if [ "$found" -eq 0 ]; then
+            _install_one_git_theme "$name" "$repo"
+            continue
+        fi
+        latest="$(remote_git_head "$repo")"
+        current="$(recorded_version "$name")"
+        if [ -z "$latest" ]; then
+            echo -e "${C_YELLOW}$name is installed; could not check for a newer version.${C_RESET}"
+        elif [ "$current" != "$latest" ]; then
+            theme_lines+=("$name $current -> $latest")
+            theme_updates+=("$entry")
+        else
+            echo -e "${C_YELLOW}$name is installed and up to date.${C_RESET}"
+        fi
+    done
+
+    if confirm_updates "$title" "${theme_lines[@]}"; then
+        for entry in "${theme_updates[@]}"; do
+            IFS='|' read -r name repo _ _ <<< "$entry"
+            _install_one_git_theme "$name" "$repo"
+        done
     fi
 }

@@ -8,6 +8,13 @@ source "$SCRIPT_DIR/lib.sh"
 detect_distro
 load_env
 
+# In unattended --all on a GNOME desktop that does not already have Umbriel installed,
+# do not install an alternate compositor or overwrite GTK/theme configs behind the user's back.
+if [ "${DOTFILES_RUN_ALL:-0}" = "1" ] && is_gnome && ! command -v umbriel &> /dev/null; then
+    echo -e "${C_YELLOW}GNOME detected without Umbriel: skipping Umbriel/Noctalia setup in --all (run module 17 directly to install it).${C_RESET}"
+    exit 0
+fi
+
 if ! is_dnf && ! is_debian; then
     echo -e "${C_YELLOW}Umbriel and Noctalia are supported on Fedora (Terra) and Debian 13+/sid (pkg.noctalia.dev). Skipping.${C_RESET}"
     exit 0
@@ -207,75 +214,12 @@ fi
 # ─── 2. Themes, Icons & Cursor (Orchis-Dark, Tela-circle-dark, Vimix) ─────────
 print_header "Installing Orchis Theme, Tela Circle Icons & Vimix Cursors"
 
-theme_installed() {
-    local name=$1 dir
-    shift
-    for dir in "$@"; do
-        [ -e "$dir/$name" ] && return 0
-    done
-    return 1
-}
-
-install_from_repo() {
-    local name=$1 repo=$2
-    shift 2
-    echo "Downloading $name..."
-    rm -rf "${TEMP_DIR:?}/$name"
-    git clone --depth=1 "$repo" "$TEMP_DIR/$name"
-    (
-        cd "$TEMP_DIR/$name"
-        ./install.sh "$@"
-    )
-    record_version "$name" "$(git -C "$TEMP_DIR/$name" rev-parse --short=12 HEAD)"
-}
-
-# Latest commit of a repository (12 characters, as recorded), or nothing if unreachable.
-# The empty result is handled by the callers ("could not check"), hence the || true.
-remote_head() {
-    git ls-remote "$1" HEAD 2> /dev/null | cut -c1-12 || true
-}
-
-THEME_DIRS=("$HOME/.themes" "$HOME/.local/share/themes" "${XDG_DATA_HOME:-$HOME/.local/share}/themes")
-ICON_DIRS=("$HOME/.local/share/icons" "$HOME/.icons")
-mkdir -p "$HOME/.themes" "$HOME/.local/share/icons"
-
 THEMES=(
     "Orchis-theme|https://github.com/vinceliuice/Orchis-theme.git|Orchis-Dark|theme"
     "Tela-circle-icon-theme|https://github.com/vinceliuice/Tela-circle-icon-theme.git|Tela-circle-dark|icon"
     "Vimix-cursors|https://github.com/vinceliuice/Vimix-cursors.git|Vimix-cursors|icon"
 )
-
-theme_lines=()
-theme_updates=()
-for entry in "${THEMES[@]}"; do
-    IFS='|' read -r name repo folder kind <<< "$entry"
-    if [ "$kind" = "theme" ]; then
-        dirs=("${THEME_DIRS[@]}")
-    else
-        dirs=("${ICON_DIRS[@]}")
-    fi
-    if ! theme_installed "$folder" "${dirs[@]}"; then
-        install_from_repo "$name" "$repo"
-        continue
-    fi
-    latest="$(remote_head "$repo")"
-    current="$(recorded_version "$name")"
-    if [ -z "$latest" ]; then
-        echo -e "${C_YELLOW}$name is installed; could not check for a newer version.${C_RESET}"
-    elif [ "$current" != "$latest" ]; then
-        theme_lines+=("$name $current -> $latest")
-        theme_updates+=("$entry")
-    else
-        echo -e "${C_YELLOW}$name is installed and up to date.${C_RESET}"
-    fi
-done
-
-if confirm_updates "Temas Noctalia (GTK, icones e cursores)" "${theme_lines[@]}"; then
-    for entry in "${theme_updates[@]}"; do
-        IFS='|' read -r name repo _ _ <<< "$entry"
-        install_from_repo "$name" "$repo"
-    done
-fi
+install_git_themes "Temas Noctalia (GTK, icones e cursores)" "$TEMP_DIR" "${THEMES[@]}"
 
 # ─── 3. Umbriel Configuration & Keybinds ──────────────────────────────────────
 print_header "Configuring Umbriel"
