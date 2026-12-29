@@ -51,7 +51,7 @@ Passe ao `dnf remove` somente os pacotes de fato instalados (`rpm -qa --qf '%{NA
 - No Fedora 34+ com UEFI, `/boot/efi/EFI/fedora/grub.cfg` é um stub que encadeia `/boot/grub2/grub.cfg`. Gere a configuração **somente** com `grub2-mkconfig -o /boot/grub2/grub.cfg`; nunca escreva por cima do stub.
 - O `/etc/default/grub` do Fedora não tem a chave `GRUB_TIMEOUT_STYLE`. Um `sed` sozinho não faz nada: adicione a chave quando estiver ausente.
 - Plymouth: `plymouth-set-default-theme -R <tema>` ativa o tema e reconstrói o initramfs com o dracut. Temas ficam em `/usr/share/plymouth/themes/<tema>`; além do `plymouth`, instale `plymouth-scripts` (fornece `plymouth-set-default-theme`), `plymouth-plugin-script` (temas baseados em script) e `plymouth-plugin-label` (renderização de textos/prompts nos temas). (No Ubuntu não existe `plymouth-set-default-theme`: lá o tema é a alternativa `default.plymouth`, seguida de `update-initramfs -u`.)
-- O `/boot` é uma partição separada. Temas do GRUB devem ser instalados em `/boot/grub2/themes` (opção `-b` do instalador do tema).
+- O `/boot` é uma partição separada (e o `/` pode ser criptografado com LUKS). Temas do GRUB devem ser instalados em `/boot/grub2/themes/<tema>`, e `GRUB_TERMINAL_OUTPUT` precisa ser `"gfxterm"` (o padrão `"console"` do Fedora ignora `GRUB_THEME`).
 - Faça backup de arquivos de boot apenas uma vez, preservando o original.
 
 ## 6. Shell e Usuário

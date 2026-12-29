@@ -50,8 +50,7 @@ O `.env` fica na raiz, é ignorado pelo git e guarda os dados pessoais. Nenhum d
 | --- | --- | --- | --- |
 | `GIT_USERNAME` | 07 | `git config --global user.name` | Pergunta no terminal (Enter mantém o atual) |
 | `GIT_EMAIL` | 07 | `git config --global user.email` e comentário da chave SSH | Pergunta no terminal (Enter mantém o atual) |
-| `GITHUB_USER` | 01, 11 | Dono dos repositórios pessoais clonados (`grub2-theme` e as entradas `git:<repo>` de `style/gnome/extensions.txt`) | No 01: pergunta no terminal (Enter pula); no 11: usa o domínio do UUID |
-| `GRUB_THEME_ARGS` | 10 | Argumentos do instalador do tema GRUB (ex: `-b -t tela -s 1080p`) | Não instala tema no GRUB |
+| `GITHUB_USER` | 01, 11 | Dono dos repositórios pessoais clonados (as entradas `git:<repo>` de `style/gnome/extensions.txt`) | No 01: pergunta no terminal (Enter pula); no 11: usa o domínio do UUID |
 | `CONFIG_MODE` | todos | O que fazer com o que o sistema já tem: `full` (aplica a configuração do repositório) ou `missing` (só instala e configura o que falta; ver caso de uso 4) | `full` |
 | `NO_WEAK_DEPS` | dnf / apt | Quando `1`, passa `--setopt=install_weak_deps=False` no dnf e `--no-install-recommends` no apt (o módulo 18 sempre usa `1`; `DNF_NO_WEAK_DEPS` também é aceito) | `0` (padrão do sistema) |
 | `PRETTY_HOSTNAME` | 18 | Nome legível da máquina (`hostnamectl set-hostname --pretty`) | Pergunta no terminal (Enter pula); no `--all`, mantém o atual |
@@ -64,8 +63,6 @@ O `.env` fica na raiz, é ignorado pelo git e guarda os dados pessoais. Nenhum d
 | `LOGIN_PANEL_STYLE` | 16 (beta) | Painel, cartão ou faixa: `glass` (vidro, desfoca o que está atrás) ou `solid` | Menu; no `--all`, o atual (primeira vez: `glass`) |
 | `LOGIN_PANEL_BLUR` | 16 (beta) | Desfoque do vidro, em pixels (0 a 100) | Menu; no `--all`, o atual (primeira vez: `40`) |
 | `LOGIN_PANEL_DARKNESS` | 16 (beta) | Quanto o painel escurece, em % (0 a 100) | Menu; no `--all`, o atual (primeira vez: `45`) |
-
-No Fedora, inclua `-b` em `GRUB_THEME_ARGS`: o `/boot` é uma partição separada, e o tema precisa ficar em `/boot/grub2/themes`.
 
 ## Casos de uso
 
@@ -120,7 +117,7 @@ bash scripts/05-flatpakPrograms.sh
 | Identidade Git e chave SSH | `bash scripts/07-gitAndSSH.sh` | - |
 | Terminal (zsh, oh-my-zsh, fontes) | `bash scripts/08-terminalAndShell.sh` | troca o shell padrão para o zsh |
 | Ambientes de desenvolvimento | `bash scripts/09-devEnvironments.sh` | - |
-| Temas do GNOME (Orchis, Tela Circle, Vimix) | `bash scripts/10-themesAndGrub.sh` | GRUB oculto, tema do GRUB (só com `GRUB_THEME_ARGS`) e tela de boot Plymouth: hoje não dá para rodar só os temas |
+| Temas do GNOME (Orchis, Tela Circle, Vimix) | `bash scripts/10-themesAndGrub.sh` | GRUB oculto, tema Atomic do GRUB (`gfxterm`) e tela de boot Plymouth: hoje não dá para rodar só os temas |
 | Extensões, configurações e atalhos do GNOME | `bash scripts/11-gnomeSettings.sh` | - |
 | Papel de parede e foto do usuário | `bash scripts/12-wallpaperAndAvatar.sh` | Cancelar no seletor mantém o atual: dá para trocar só um dos dois |
 | Claude Desktop e Antigravity IDE | `bash scripts/13-desktopApps.sh` | - |
@@ -225,9 +222,9 @@ O `.zshrc` versionado é o que o dono do repositório usa no dia a dia. Além do
 Os bancos de dados são apenas instalados; inicialização e serviços ficam a seu critério (ex: `sudo postgresql-setup --initdb`, `sudo systemctl enable --now mariadb`, `sudo systemctl start mongod`).
 
 ### 10. Personalizar o visual e o boot (módulos 01 e 10)
-1. Defina `GITHUB_USER` e `GRUB_THEME_ARGS` no `.env`.
-2. Rode o **01**: ele clona seus repositórios (forks de extensões e as suas extensões Hide Cursor Drops, Fast GNOME Menu, Alt Tab Glide e Search Bar, só no GNOME, e tema GRUB) para `~/dev/linux_projects/gnome/`.
-3. Rode o **10**: ele instala o tema GTK Orchis, os ícones Tela Circle e os cursores Vimix (só no GNOME, pulando os já instalados), oculta o menu do GRUB (`GRUB_TIMEOUT=0`, `GRUB_TIMEOUT_STYLE=hidden`), instala o tema do GRUB e regenera a configuração. Também instala a tela de boot **Plymouth deus_ex** (do pack_2 de [adi1090x/plymouth-themes](https://github.com/adi1090x/plymouth-themes), baixando só esse tema) e reconstrói o initramfs; se ela já for a ativa, nada é feito.
+1. Defina `GITHUB_USER` no `.env` (para clonar suas extensões do GNOME no 01).
+2. Rode o **01**: ele clona suas extensões (Hide Cursor Drops, Fast GNOME Menu, Alt Tab Glide e Search Bar, só no GNOME) para `~/dev/linux_projects/gnome/extensions/`.
+3. Rode o **10**: ele instala o tema GTK Orchis, os ícones Tela Circle e os cursores Vimix (só no GNOME, pulando os já instalados), oculta o menu do GRUB (`GRUB_TIMEOUT=0`, `GRUB_TIMEOUT_STYLE=hidden`), instala o tema **Atomic** ([lfelipe1501/Atomic-GRUB2-Theme](https://github.com/lfelipe1501/Atomic-GRUB2-Theme), em `/boot/grub2/themes/Atomic` no Fedora e `/boot/grub/themes/Atomic` no Debian/Ubuntu), ativa `GRUB_TERMINAL_OUTPUT="gfxterm"` para o tema aparecer quando você abrir o menu no boot e regenera a configuração. Também instala a tela de boot **Plymouth deus_ex** (do pack_2 de [adi1090x/plymouth-themes](https://github.com/adi1090x/plymouth-themes), baixando só esse tema) e reconstrói o initramfs; se ela já for a ativa, nada é feito.
 4. Rode o **11** para ativar os temas e o restante das configurações (caso de uso 12).
 
 O `/etc/default/grub` original é salvo uma única vez como `/etc/default/grub.bak`. Para restaurá-lo:
@@ -366,7 +363,7 @@ Antigravity, Claude Code, Cursor e GitHub Copilot já encontram as regras do pro
 | Nº | Script | O que faz | sudo |
 | --- | --- | --- | --- |
 | 00 | `00-sudoAccess.sh` | Dá ao seu usuário o sudo e a leitura de logs: instala o `sudo` se faltar e adiciona os grupos `sudo` (`wheel` no Fedora), `adm` e `systemd-journal`. Sem sudo ainda, pede a senha de root uma vez (`su`). Nunca remove grupos | só via `su`, quando falta |
-| 01 | `01-setupEnv.sh` | Cria `~/dev/{linux_projects,personal_projects,college_projects}` e clona os repositórios pessoais: forks e extensão própria do GNOME (só no GNOME) e tema GRUB | não |
+| 01 | `01-setupEnv.sh` | Cria `~/dev/{linux_projects,personal_projects,college_projects}` e clona os repositórios das extensões próprias do GNOME (só no GNOME) | não |
 | 02 | `02-permissions.sh` | Dá permissão de execução a `app.sh` e aos scripts de `scripts/`, `style/` e `tools/` | não |
 | 03 | `03-update.sh` | Atualiza pacotes do sistema e Flatpaks conforme a política de versões, remove dependências órfãs e avisa sobre firmware e reinício | sim |
 | 04 | `04-commonPrograms.sh` | Remove LibreOffice e, no GNOME, o bloatware do GNOME; habilita o RPM Fusion (no Debian, `contrib` e `non-free`); instala codecs (ffmpeg completo e grupo multimedia) e o driver de aceleração de vídeo da GPU detectada (AMD ou Intel; NVIDIA só recebe um aviso); permite selecionar por seção (ou instalar tudo da seção) ferramentas de CLI, aplicativos GUI/mídia (VLC, GIMP, OBS Studio, GNOME Tweaks e, no apt com GNOME, Ptyxis), ferramentas de dev/linguagens e bancos de dados/containers; liga o zram e garante o Flathub | sim |
@@ -375,7 +372,7 @@ Antigravity, Claude Code, Cursor e GitHub Copilot já encontram as regras do pro
 | 07 | `07-gitAndSSH.sh` | Identidade Git global e chave SSH ed25519 | não |
 | 08 | `08-terminalAndShell.sh` | zsh, oh-my-zsh, plugins, Spaceship, Nerd Fonts, shell padrão e `.zshrc` | só para trocar o shell |
 | 09 | `09-devEnvironments.sh` | Permite selecionar por item (ou instalar todos): dependências do Tauri e toolchain C, Rust, eza, uv, Node.js LTS (fnm), pnpm autônomo, Claude Code, Antigravity CLI e, no GNOME, ferramentas para extensões (`gettext`, `zip`, `dbus-daemon`, `mutter-devkit`) | sim |
-| 10 | `10-themesAndGrub.sh` | Orchis, Tela Circle e Vimix (só no GNOME), GRUB oculto (com `splash` no Debian e `rhgb quiet` no Fedora Minimal), tema GRUB opcional e tela de boot Plymouth deus_ex | sim |
+| 10 | `10-themesAndGrub.sh` | Orchis, Tela Circle e Vimix (só no GNOME), GRUB oculto com `gfxterm` (e `splash` no Debian / `rhgb quiet` no Fedora Minimal), tema GRUB Atomic e tela de boot Plymouth deus_ex | sim |
 | 11 | `11-gnomeSettings.sh` | Só no GNOME: extensões, configurações do sistema e das extensões, apps do dock e atalhos | só para extensões empacotadas no Fedora |
 | 12 | `12-wallpaperAndAvatar.sh` | Só no GNOME: papel de parede e foto do usuário, escolhidos num seletor de arquivos ou pelo `.env` | só para instalar o `zenity` (seletor), se faltar |
 | 13 | `13-desktopApps.sh` | Permite selecionar entre Claude Desktop (só Debian/Ubuntu, repositório apt oficial) e Antigravity IDE (tarball oficial em `~/.local/share/antigravity-ide`), ou instalar ambos | só para o Claude Desktop |
@@ -395,7 +392,7 @@ Transparência sobre tudo o que sai do `$HOME` (no modo completar, do caso de us
 - **Repositórios**: RPM Fusion; `/etc/yum.repos.d/` (`vscode.repo`, `mongodb-org-8.0.repo`, `docker-ce.repo`); habilitação do repositório `google-chrome`; remoto Flathub habilitado e sem filtro; no Debian, `contrib` e `non-free` nas fontes do Debian (backup `.bak` uma vez) e `/etc/apt/sources.list.d/` (`vscode.list`, `mongodb-org-8.0.list`, `google-chrome.list`, `docker.list`, `claude-desktop.list` com a chave em `/usr/share/keyrings/`).
 - **Serviços e grupos**: `docker` habilitado e iniciado; seu usuário entra nos grupos `docker`, `kvm` (Claude Desktop), `sudo` ou `wheel`, `adm` e `systemd-journal` (módulo 00). Nenhum grupo é removido.
 - **Usuário**: o shell padrão passa a ser o zsh (`usermod --shell`); a foto escolhida no módulo 12 é entregue ao AccountsService, que guarda a cópia dele em `/var/lib/AccountsService/icons/`.
-- **Boot**: `/etc/default/grub` (com backup) e `/boot/grub2/grub.cfg`; tema GRUB em `/boot/grub2/themes` (com `-b`); tema Plymouth em `/usr/share/plymouth/themes/deus_ex`, com o initramfs reconstruído; no Debian, `splash` em `GRUB_CMDLINE_LINUX_DEFAULT` e o tema em `/etc/plymouth/plymouthd.conf`.
+- **Boot**: `/etc/default/grub` (com backup, `GRUB_TERMINAL_OUTPUT="gfxterm"`) e `/boot/grub2/grub.cfg`; tema GRUB Atomic em `/boot/grub2/themes/Atomic` (ou `/boot/grub/themes/Atomic` no Debian/Ubuntu); tema Plymouth em `/usr/share/plymouth/themes/deus_ex`, com o initramfs reconstruído; no Debian, `splash` em `GRUB_CMDLINE_LINUX_DEFAULT` e o tema em `/etc/plymouth/plymouthd.conf`.
 - **Configurações do GNOME (dconf do seu usuário)**: as chaves de `style/gnome/dconf/*.ini`. Só as chaves listadas são alteradas; o resto fica como está. O módulo 12 altera também o papel de parede (`org.gnome.desktop.background` e `org.gnome.desktop.screensaver`).
 - **Tela de login (módulo 14)**: `/etc/dconf/db/gdm.d/95-dotfiles` e o banco compilado `/etc/dconf/db/gdm` no Fedora, ou `/usr/share/gdm/dconf/95-dotfiles` e `/var/lib/gdm3/greeter-dconf-defaults` no Debian e no Ubuntu; cópias dos temas de ícones e cursores em `/usr/share/icons` (Tela-circle, Tela-circle-dark e Vimix-cursors).
 - **Fundo da tela de login (módulo 15, beta, só com `--beta` e confirmação)**: substitui `/usr/share/gnome-shell/gnome-shell-theme.gresource`, arquivo do pacote `gnome-shell`, e guarda o original em `/var/lib/dotfiles/gnome-shell-theme.gresource.orig` e os valores de desfoque e escuridão aplicados em `/var/lib/dotfiles/login-background.conf`.
@@ -414,7 +411,6 @@ Transparência sobre tudo o que sai do `$HOME` (no modo completar, do caso de us
 - **"Fedora 41+ (dnf5) is required"** ou **"Unsupported distribution"**: a distribuição não é suportada (ver o topo deste README).
 - **`docker` exige sudo**: faça logout e login para o grupo `docker` valer.
 - **O terminal continua no bash**: o novo shell vale a partir do próximo login.
-- **O tema do GRUB não foi instalado**: defina `GRUB_THEME_ARGS` e `GITHUB_USER` no `.env` e rode o 01 e o 10.
 - **O `--all` parou pedindo dados**: falta alguma chave no `.env` (ver [Configuração](#configuração-env)).
 - **"Only-missing mode: keeping ..."**: não é erro. No modo completar, o que você já tinha foi mantido; para aplicar a configuração do repositório nesse item, rode o módulo sem `--only-missing`.
 - **"GNOME not detected"**: a sessão gráfica não é o GNOME (ou o GNOME Shell não está instalado), e as etapas do GNOME foram puladas de propósito. Se você está no GNOME, rode de um terminal aberto dentro da sessão.

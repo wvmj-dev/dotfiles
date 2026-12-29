@@ -63,10 +63,37 @@ backup_grub_conf() {
 # Replaces KEY=... in /etc/default/grub, or appends it when missing (Fedora has no GRUB_TIMEOUT_STYLE line)
 set_grub_option() {
     if grep -q "^$1=" "$GRUB_CONF"; then
-        sudo sed -i "s/^$1=.*/$1=$2/" "$GRUB_CONF"
+        sudo sed -i "s|^$1=.*|$1=$2|" "$GRUB_CONF"
     else
         echo "$1=$2" | sudo tee -a "$GRUB_CONF" > /dev/null
     fi
+}
+
+# Reads KEY=... from /etc/default/grub without surrounding quotes
+get_grub_option() {
+    sed -n "s/^$1=//p" "$GRUB_CONF" | tail -n 1 | sed "s/^[\"']//;s/[\"']\$//"
+}
+
+# GRUB theme "Atomic" from lfelipe1501/Atomic-GRUB2-Theme. Its upstream install.sh is
+# interactive, writes to a fixed /tmp path, requires rsync and leaves Fedora's default
+# GRUB_TERMINAL_OUTPUT="console" untouched, so we install the files directly.
+GRUB_THEME_NAME="Atomic"
+GRUB_THEME_REPO="https://github.com/lfelipe1501/Atomic-GRUB2-Theme.git"
+if is_dnf; then
+    GRUB_THEME_DIR="/boot/grub2/themes/$GRUB_THEME_NAME"
+else
+    GRUB_THEME_DIR="/boot/grub/themes/$GRUB_THEME_NAME"
+fi
+GRUB_THEME_FILE="$GRUB_THEME_DIR/theme.txt"
+
+# Sparse clone: only the Atomic theme folder is downloaded
+install_grub_theme_files() {
+    rm -rf "${temp_dir:?}/grub-theme"
+    git clone --depth=1 --filter=blob:none --sparse "$GRUB_THEME_REPO" "$temp_dir/grub-theme"
+    git -C "$temp_dir/grub-theme" sparse-checkout set "$GRUB_THEME_NAME"
+    sudo mkdir -p "$GRUB_THEME_DIR"
+    sudo cp -r "$temp_dir/grub-theme/$GRUB_THEME_NAME/." "$GRUB_THEME_DIR/"
+    record_version "grub-$GRUB_THEME_NAME" "$(git -C "$temp_dir/grub-theme" rev-parse --short=12 HEAD)"
 }
 
 if [ -f "$GRUB_CONF" ]; then
@@ -103,37 +130,40 @@ if [ -f "$GRUB_CONF" ]; then
         grub_changed=1
     fi
 
-    # Custom GRUB theme (cloned by 01-setupEnv.sh). Without arguments its installer
-    # opens an interactive dialog, so the options come from GRUB_THEME_ARGS in .env.
-    GRUB_THEME_DIR="$HOME/dev/linux_projects/gnome/grub2/grub2-theme"
-    if [ -z "${GRUB_THEME_ARGS:-}" ]; then
-        echo -e "${C_YELLOW}GRUB_THEME_ARGS not set in .env. Skipping custom GRUB theme.${C_RESET}"
-    elif [ ! -x "$GRUB_THEME_DIR/install.sh" ]; then
-        echo -e "${C_YELLOW}GRUB theme repository not found at $GRUB_THEME_DIR (run 01-setupEnv.sh). Skipping.${C_RESET}"
-    elif only_missing && [ "$(recorded_version grub-theme)" = "desconhecida" ] && grep -q '^GRUB_THEME=' "$GRUB_CONF"; then
-        # A theme this project did not install
-        keep_existing "the GRUB theme already configured ($(sed -n 's/^GRUB_THEME=//p' "$GRUB_CONF"))"
+    existing_grub_theme="$(get_grub_option GRUB_THEME)"
+    if only_missing && [ -n "$existing_grub_theme" ]; then
+        keep_existing "the GRUB theme already configured ($existing_grub_theme)"
     else
-        # Installed state = fork commit + options; a new commit (pulled by module 01) or new
-        # options count as a newer version
-        grub_state="$(git -C "$GRUB_THEME_DIR" rev-parse --short=12 HEAD) $GRUB_THEME_ARGS"
-        grub_recorded="$(recorded_version grub-theme)"
-        install_grub_theme=0
-        if [ "$grub_recorded" = "desconhecida" ]; then
-            install_grub_theme=1
-        elif [ "$grub_recorded" != "$grub_state" ]; then
-            if confirm_updates "Tema do GRUB" "grub2-theme $grub_recorded -> $grub_state"; then
-                install_grub_theme=1
-            fi
-        else
-            echo -e "${C_YELLOW}Custom GRUB theme is installed and up to date.${C_RESET}"
+        # /boot/grub2 is mode 700 (root) on Fedora, so check the theme file with sudo
+        grub_theme_installed=0
+        if sudo test -f "$GRUB_THEME_FILE"; then
+            grub_theme_installed=1
         fi
-        if [ "$install_grub_theme" -eq 1 ]; then
-            echo "Installing custom GRUB theme..."
-            read -r -a grub_theme_args <<< "$GRUB_THEME_ARGS"
+
+        if [ "$grub_theme_installed" -eq 0 ]; then
+            echo "Installing GRUB theme ($GRUB_THEME_NAME)..."
+            install_grub_theme_files
+            grub_changed=1
+        else
+            latest="$(remote_git_head "$GRUB_THEME_REPO")"
+            current="$(recorded_version "grub-$GRUB_THEME_NAME")"
+            if [ -n "$latest" ] && [ "$current" != "$latest" ] \
+                && confirm_updates "Tema do GRUB" "$GRUB_THEME_NAME $current -> $latest"; then
+                echo "Updating GRUB theme ($GRUB_THEME_NAME)..."
+                install_grub_theme_files
+                grub_changed=1
+            else
+                echo -e "${C_YELLOW}GRUB theme $GRUB_THEME_NAME is installed.${C_RESET}"
+            fi
+        fi
+
+        # Fedora defaults to GRUB_TERMINAL_OUTPUT="console", which forces text mode and
+        # makes grub2-mkconfig ignore GRUB_THEME. Graphical themes require gfxterm.
+        if [ "$existing_grub_theme" != "$GRUB_THEME_FILE" ] \
+            || [ "$(get_grub_option GRUB_TERMINAL_OUTPUT)" != "gfxterm" ]; then
             backup_grub_conf
-            (cd "$GRUB_THEME_DIR" && sudo ./install.sh "${grub_theme_args[@]}")
-            record_version grub-theme "$grub_state"
+            set_grub_option GRUB_THEME "\"$GRUB_THEME_FILE\""
+            set_grub_option GRUB_TERMINAL_OUTPUT '"gfxterm"'
             grub_changed=1
         fi
     fi
