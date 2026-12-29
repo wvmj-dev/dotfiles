@@ -61,7 +61,8 @@ if is_apt; then
         # beyond this list.
         REMOVE=('libreoffice*')
         if [ "$GNOME" -eq 1 ]; then
-            REMOVE+=(yelp gnome-tour malcontent malcontent-gui gnome-contacts simple-scan)
+            # gnome-extensions-app / gnome-shell-extension-prefs are replaced by Extension Manager (module 05)
+            REMOVE+=(yelp gnome-tour malcontent malcontent-gui gnome-contacts simple-scan gnome-extensions-app gnome-shell-extension-prefs)
         fi
         # dpkg-query exits 1 when one of the names is not in the dpkg database (never installed,
         # or purged by a previous run); that is the expected "not installed" case.
@@ -186,7 +187,8 @@ elif is_dnf; then
         # Its GUI, malcontent-control, is safe to remove.
         REMOVE=('libreoffice*')
         if [ "$GNOME" -eq 1 ]; then
-            REMOVE+=(yelp gnome-tour malcontent-control gnome-contacts simple-scan)
+            # gnome-extensions-app (default GNOME Extensions without search) is replaced by Extension Manager (module 05)
+            REMOVE+=(yelp gnome-tour malcontent-control gnome-contacts simple-scan gnome-extensions-app)
         fi
         mapfile -t bloatware < <(rpm -qa --qf '%{NAME}\n' "${REMOVE[@]}" | sort -u)
         if [ ${#bloatware[@]} -gt 0 ]; then
