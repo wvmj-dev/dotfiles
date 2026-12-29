@@ -6,10 +6,14 @@ set -euo pipefail
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
 source "$SCRIPT_DIR/lib.sh"
 detect_distro
+load_env
 
 # Everything applied here is captured from a configured machine by
 # style/gnome/bin/export-gnome-settings.sh.
 GNOME_DIR="$DOTFILES_DIR/style/gnome"
+TEMP_DIR=""
+cleanup() { if [ -n "$TEMP_DIR" ]; then rm -rf "$TEMP_DIR"; fi; }
+trap cleanup EXIT
 
 require_gnome
 
@@ -63,15 +67,35 @@ metadata_version() {
     python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("version", 0))' "$1" 2> /dev/null || echo 0
 }
 
-# Your own extensions, not on extensions.gnome.org: built with the project's './build.sh install'
-# (or 'make install') from the clone that 01-setupEnv.sh makes (GITHUB_USER), never downloaded here.
-OWN_DIR="$HOME/dev/linux_projects/gnome/extensions"
-declare -A own_extensions=(
-    ["hide-cursor-drops@wvmj-dev.github.io"]="$OWN_DIR/hide-cursor-animated"
-    ["fast-gnome-menu@wvmj-dev.github.io"]="$OWN_DIR/fast-gnome-menu"
-    ["alttab-glide@wvmj-dev.github.io"]="$OWN_DIR/alttab-glide"
-    ["search-bar@wvmj-dev.github.io"]="$OWN_DIR/search-bar"
-)
+# Personal extensions (marked as "git:<repo>" in style/gnome/extensions.txt): built with
+# './build.sh install' (or 'make install') from the local clone (~/dev or ~/Dev) when
+# present, or from a temporary shallow GitHub clone when missing (so module 11 works on its
+# own without running module 01 first).
+find_local_extension_clone() {
+    local repo=$1 base
+    for base in "$HOME/dev/linux_projects/gnome/extensions" "$HOME/Dev/linux_projects/gnome/extensions"; do
+        if [ -f "$base/$repo/build.sh" ] || [ -f "$base/$repo/Makefile" ]; then
+            printf '%s\n' "$base/$repo"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Resolves the GitHub owner for a "git:<repo>" extension: GITHUB_USER from .env if set,
+# otherwise the subdomain of a "<name>@<owner>.github.io" UUID.
+extension_github_owner() {
+    local uuid=$1 owner="${GITHUB_USER:-}"
+    if [ -z "$owner" ] && [[ "$uuid" == *@*.github.io ]]; then
+        owner="${uuid#*@}"
+        owner="${owner%.github.io}"
+    fi
+    if [ -n "$owner" ] && [ ${#owner} -le 39 ] && [[ "$owner" =~ ^[A-Za-z0-9]([A-Za-z0-9]|-[A-Za-z0-9])*$ ]]; then
+        printf '%s\n' "$owner"
+        return 0
+    fi
+    return 1
+}
 
 # Copies of an own extension installed under an earlier UUID (same name before the '@', an
 # older GitHub domain). GNOME would load both, so they are replaced by the current UUID.
@@ -83,31 +107,38 @@ previous_uuids() {
     return 0
 }
 
+declare -A git_repos=()
 dnf_packages=()
 ego_extensions=()
 ego_installed=()
 own_missing=()
 own_installed=()
-# extensions.txt: "[disabled] UUID [Fedora package]" per line; '#' starts a comment.
+# extensions.txt: single source of truth ("[disabled] UUID [package | git:<repo>]").
 # Disabled ones are installed the same way: the enabled/disabled lists loaded from
 # dconf/shell.ini below keep them off.
-while read -r uuid package extra _; do
+while read -r uuid source_spec extra _; do
     if [ "$uuid" = "disabled" ]; then
-        uuid="$package"
-        package="$extra"
+        uuid="$source_spec"
+        source_spec="$extra"
     fi
     if [ -z "$uuid" ] || [[ "$uuid" == \#* ]]; then
         continue
     fi
-    if [ -n "${own_extensions[$uuid]:-}" ]; then
+    if [[ "$source_spec" == git:* ]]; then
+        repo="${source_spec#git:}"
+        if ! [[ "$repo" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo -e "${C_RED}Invalid git repository name for $uuid in extensions.txt: '$repo'${C_RESET}" >&2
+            exit 1
+        fi
+        git_repos["$uuid"]="$repo"
         if extension_installed "$uuid"; then
             own_installed+=("$uuid")
         else
             own_missing+=("$uuid")
         fi
-    elif [ -n "$package" ] && is_dnf && [ ! -d "$HOME/.local/share/gnome-shell/extensions/$uuid" ]; then
+    elif [ -n "$source_spec" ] && is_dnf && [ ! -d "$HOME/.local/share/gnome-shell/extensions/$uuid" ]; then
         # Native package (updated by dnf), unless a user-installed copy already takes precedence
-        dnf_packages+=("$package")
+        dnf_packages+=("$source_spec")
     elif [ -d "$HOME/.local/share/gnome-shell/extensions/$uuid" ]; then
         ego_installed+=("$uuid")
     elif extension_installed "$uuid"; then
@@ -148,38 +179,63 @@ for uuid in "${ego_extensions[@]}"; do
     fi
 done
 
-# Own extensions: a newer version in the clone (updated by 01-setupEnv.sh) follows the
-# update policy
+# Own extensions: a newer version in the local clone (updated by 01-setupEnv.sh) follows
+# the update policy
 own_lines=()
 own_updates=()
 for uuid in "${own_installed[@]}"; do
     current="$(metadata_version "$HOME/.local/share/gnome-shell/extensions/$uuid/metadata.json")"
-    latest="$(metadata_version "${own_extensions[$uuid]}/metadata.json")"
-    if version_gt "$latest" "$current"; then
-        own_lines+=("$uuid v$current -> v$latest")
-        own_updates+=("$uuid")
-    else
-        echo -e "${C_YELLOW}Already installed: $uuid (v$current)${C_RESET}"
+    local_src="$(find_local_extension_clone "${git_repos[$uuid]}")" || local_src=""
+    if [ -n "$local_src" ] && [ -f "$local_src/metadata.json" ]; then
+        latest="$(metadata_version "$local_src/metadata.json")"
+        if version_gt "$latest" "$current"; then
+            own_lines+=("$uuid v$current -> v$latest")
+            own_updates+=("$uuid")
+            continue
+        fi
     fi
+    echo -e "${C_YELLOW}Already installed: $uuid (v$current)${C_RESET}"
 done
 if confirm_updates "Extensoes proprias (clones do GitHub)" "${own_lines[@]}"; then
     own_missing+=("${own_updates[@]}")
 fi
 
 for uuid in "${own_missing[@]}"; do
-    src="${own_extensions[$uuid]}"
+    repo="${git_repos[$uuid]}"
+    mapfile -t previous < <(previous_uuids "$uuid")
+    if [ ${#previous[@]} -gt 0 ] && only_missing; then
+        keep_existing "$uuid under its earlier UUID (${previous[*]})"
+        continue
+    fi
+    src="$(find_local_extension_clone "$repo")" || src=""
+    if [ -z "$src" ]; then
+        owner="$(extension_github_owner "$uuid")" || owner=""
+        if [ -z "$owner" ]; then
+            echo -e "${C_YELLOW}Skipping $uuid: no local clone and no GITHUB_USER configured.${C_RESET}"
+            failed+=("$uuid")
+            continue
+        fi
+        ensure_command git git git
+        if [ -z "$TEMP_DIR" ]; then
+            TEMP_DIR="$(mktemp -d)"
+        fi
+        src="$TEMP_DIR/$repo"
+        rm -rf "${src:?}"
+        echo "Cloning $repo from GitHub ($owner/$repo)..."
+        if ! GIT_TERMINAL_PROMPT=0 git clone --depth=1 "https://github.com/$owner/$repo.git" "$src"; then
+            echo -e "${C_RED}Could not clone $owner/$repo for $uuid.${C_RESET}" >&2
+            failed+=("$uuid")
+            continue
+        fi
+    fi
     if [ -f "$src/build.sh" ]; then
         build=(bash "$src/build.sh" install)
     elif [ -f "$src/Makefile" ]; then
         build=(make -C "$src" install)
         ensure_command make
     else
-        echo -e "${C_YELLOW}Skipping $uuid: no clone at $src. Run 01-setupEnv.sh with GITHUB_USER set first.${C_RESET}"
-        continue
-    fi
-    mapfile -t previous < <(previous_uuids "$uuid")
-    if [ ${#previous[@]} -gt 0 ] && only_missing; then
-        keep_existing "$uuid under its earlier UUID (${previous[*]})"
+        echo -e "${C_RED}$src has neither build.sh nor Makefile for $uuid.${C_RESET}" >&2
+        failed+=("$uuid")
         continue
     fi
     ensure_command msgfmt gettext gettext

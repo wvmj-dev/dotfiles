@@ -23,13 +23,26 @@ echo -e "${C_GREEN}Folders created.${C_RESET}"
 print_header "Cloning personal repositories"
 
 # repository name -> clone directory
+# Personal GNOME extensions come from style/gnome/extensions.txt (git:<repo>), keeping a
+# single source of truth shared with 11-gnomeSettings.sh.
 declare -A forks=(["grub2-theme"]="$HOME/dev/linux_projects/gnome/grub2/grub2-theme")
 if gnome_only "your own GNOME extension repositories"; then
-    # Your own extensions, not on extensions.gnome.org: 11-gnomeSettings.sh installs them from here
-    forks["hide-cursor-animated"]="$HOME/dev/linux_projects/gnome/extensions/hide-cursor-animated"
-    forks["fast-gnome-menu"]="$HOME/dev/linux_projects/gnome/extensions/fast-gnome-menu"
-    forks["alttab-glide"]="$HOME/dev/linux_projects/gnome/extensions/alttab-glide"
-    forks["search-bar"]="$HOME/dev/linux_projects/gnome/extensions/search-bar"
+    EXTENSIONS_FILE="$DOTFILES_DIR/style/gnome/extensions.txt"
+    if [ -f "$EXTENSIONS_FILE" ]; then
+        while read -r first second third _; do
+            case "$first" in ''|'#'*) continue ;; esac
+            source_spec="$second"
+            if [ "$first" = "disabled" ]; then
+                source_spec="$third"
+            fi
+            if [[ "$source_spec" == git:* ]]; then
+                repo="${source_spec#git:}"
+                if [[ "$repo" =~ ^[A-Za-z0-9._-]+$ ]]; then
+                    forks["$repo"]="$HOME/dev/linux_projects/gnome/extensions/$repo"
+                fi
+            fi
+        done < "$EXTENSIONS_FILE"
+    fi
 fi
 
 missing=()
@@ -55,17 +68,25 @@ else
         exit 1
     fi
 
+    failed_clones=()
     if [ -z "$github_user" ]; then
         echo -e "${C_YELLOW}GITHUB_USER not set. Skipping: ${missing[*]}${C_RESET}"
     else
         ensure_command git
         for repo in "${missing[@]}"; do
-            clone_if_missing "https://github.com/$github_user/$repo.git" "${forks[$repo]}"
+            if ! GIT_TERMINAL_PROMPT=0 clone_if_missing "https://github.com/$github_user/$repo.git" "${forks[$repo]}"; then
+                echo -e "${C_YELLOW}Could not clone $repo (private repo or unreachable). Continuing with the rest.${C_RESET}" >&2
+                failed_clones+=("$repo")
+            fi
         done
     fi
 fi
 
 # These are working copies: only clean ones are fast-forwarded (see offer_git_updates)
 offer_git_updates "Forks pessoais (GitHub)" "${forks[@]}"
+
+if [ ${#failed_clones[@]} -gt 0 ]; then
+    echo -e "${C_YELLOW}Could not clone: ${failed_clones[*]}. Authenticate with git/gh or clone them manually if they are private.${C_RESET}" >&2
+fi
 
 echo -e "${C_GREEN}Environment setup complete.${C_RESET}"
