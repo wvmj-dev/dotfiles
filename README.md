@@ -108,7 +108,7 @@ bash scripts/05-flatpakPrograms.sh
 | Quero só... | Rode | O módulo faz junto |
 | --- | --- | --- |
 | Dar sudo ao meu usuário (Debian) | `bash scripts/00-sudoAccess.sh` | grupos `adm` e `systemd-journal` |
-| Pastas `~/dev` e repositórios pessoais | `bash scripts/01-setupEnv.sh` | - |
+| Pastas `~/Dev` e repositórios pessoais | `bash scripts/01-setupEnv.sh` | - |
 | Permissão de execução dos scripts | `bash scripts/02-permissions.sh` | - |
 | Atualizar o sistema e os Flatpaks | `bash scripts/03-update.sh` | avisos de firmware e reinício |
 | Programas base, codecs e driver de vídeo | `bash scripts/04-commonPrograms.sh` | remove o LibreOffice e o bloatware do GNOME (com `DOTFILES_CONFIG_MODE=missing`, nada é removido); grava a configuração do zram em `/etc` |
@@ -223,7 +223,7 @@ Os bancos de dados são apenas instalados; inicialização e serviços ficam a s
 
 ### 10. Personalizar o visual e o boot (módulos 01 e 10)
 1. Defina `GITHUB_USER` no `.env` (para clonar suas extensões do GNOME no 01).
-2. Rode o **01**: ele clona suas extensões (Hide Cursor Drops, Fast GNOME Menu, Alt Tab Glide e Search Bar, só no GNOME) para `~/dev/linux_projects/gnome/extensions/`.
+2. Rode o **01**: ele clona suas extensões (Hide Cursor Drops, Fast GNOME Menu, Alt Tab Glide e Search Bar, só no GNOME) para `~/Dev/linux_projects/gnome/extensions/`.
 3. Rode o **10**: ele instala o tema GTK Orchis, os ícones Tela Circle e os cursores Vimix (só no GNOME, pulando os já instalados), oculta o menu do GRUB (`GRUB_TIMEOUT=0`, `GRUB_TIMEOUT_STYLE=hidden`), instala o tema **Atomic** ([lfelipe1501/Atomic-GRUB2-Theme](https://github.com/lfelipe1501/Atomic-GRUB2-Theme), em `/boot/grub2/themes/Atomic` no Fedora e `/boot/grub/themes/Atomic` no Debian/Ubuntu), ativa `GRUB_TERMINAL_OUTPUT="gfxterm"` para o tema aparecer quando você abrir o menu no boot e regenera a configuração. Também instala a tela de boot **Plymouth deus_ex** (do pack_2 de [adi1090x/plymouth-themes](https://github.com/adi1090x/plymouth-themes), baixando só esse tema) e reconstrói o initramfs; se ela já for a ativa, nada é feito.
 4. Rode o **11** para ativar os temas e o restante das configurações (caso de uso 12).
 
@@ -363,7 +363,7 @@ Antigravity, Claude Code, Cursor e GitHub Copilot já encontram as regras do pro
 | Nº | Script | O que faz | sudo |
 | --- | --- | --- | --- |
 | 00 | `00-sudoAccess.sh` | Dá ao seu usuário o sudo e a leitura de logs: instala o `sudo` se faltar e adiciona os grupos `sudo` (`wheel` no Fedora), `adm` e `systemd-journal`. Sem sudo ainda, pede a senha de root uma vez (`su`). Nunca remove grupos | só via `su`, quando falta |
-| 01 | `01-setupEnv.sh` | Cria `~/dev/{linux_projects,personal_projects,college_projects}` e clona os repositórios das extensões próprias do GNOME (só no GNOME) | não |
+| 01 | `01-setupEnv.sh` | Cria `~/Dev/{linux_projects,personal_projects,college_projects}` e clona os repositórios das extensões próprias do GNOME (só no GNOME) | não |
 | 02 | `02-permissions.sh` | Dá permissão de execução a `app.sh` e aos scripts de `scripts/`, `style/` e `tools/` | não |
 | 03 | `03-update.sh` | Atualiza pacotes do sistema e Flatpaks conforme a política de versões, remove dependências órfãs e avisa sobre firmware e reinício | sim |
 | 04 | `04-commonPrograms.sh` | Remove LibreOffice e, no GNOME, o bloatware do GNOME; habilita o RPM Fusion (no Debian, `contrib` e `non-free`); instala codecs (ffmpeg completo e grupo multimedia) e o driver de aceleração de vídeo da GPU detectada (AMD ou Intel; NVIDIA só recebe um aviso); permite selecionar por seção (ou instalar tudo da seção) ferramentas de CLI, aplicativos GUI/mídia (VLC, GIMP, OBS Studio, GNOME Tweaks e, no apt com GNOME, Ptyxis), ferramentas de dev/linguagens e bancos de dados/containers; liga o zram e garante o Flathub | sim |
@@ -397,7 +397,7 @@ Transparência sobre tudo o que sai do `$HOME` (no modo completar, do caso de us
 - **Tela de login (módulo 14)**: `/etc/dconf/db/gdm.d/95-dotfiles` e o banco compilado `/etc/dconf/db/gdm` no Fedora, ou `/usr/share/gdm/dconf/95-dotfiles` e `/var/lib/gdm3/greeter-dconf-defaults` no Debian e no Ubuntu; cópias dos temas de ícones e cursores em `/usr/share/icons` (Tela-circle, Tela-circle-dark e Vimix-cursors).
 - **Fundo da tela de login (módulo 15, beta, só com `--beta` e confirmação)**: substitui `/usr/share/gnome-shell/gnome-shell-theme.gresource`, arquivo do pacote `gnome-shell`, e guarda o original em `/var/lib/dotfiles/gnome-shell-theme.gresource.orig` e os valores de desfoque e escuridão aplicados em `/var/lib/dotfiles/login-background.conf`.
 - **Layout da tela de login (módulo 16, beta, só com `--beta` e confirmação)**: a extensão em `/usr/share/gnome-shell/extensions/login-layout@wvmj-dev.github.io` e a chave que a ativa no banco do GDM (`/etc/dconf/db/gdm.d/96-dotfiles-login-layout` no Fedora, `/usr/share/gdm/dconf/96-dotfiles-login-layout` no Debian).
-- **No `$HOME`**: `~/dev`, `~/.oh-my-zsh`, `~/.zshrc` (com backup), `~/.local/share/fonts/NerdFonts`, temas em `~/.themes` e `~/.local/share/icons`, extensões em `~/.local/share/gnome-shell/extensions`, `~/.config/burn-my-windows`, cópias dos papéis de parede em `~/.local/share/backgrounds`, `~/.cargo`, `~/.rustup`, `~/.local/share/fnm`, `~/.local/share/pnpm`, Claude Code em `~/.local/bin/claude` e `~/.local/share/claude`, Antigravity em `~/.local/bin/agy`, Antigravity IDE em `~/.local/share/antigravity-ide` (comando `~/.local/bin/antigravity-ide` e atalho `~/.local/share/applications/antigravity-ide.desktop`), logs em `~/.local/state/dotfiles/logs`, versões registradas em `~/.local/state/dotfiles/versions`, preferência de tema da interface gráfica em `~/.config/dotfiles/gui.ini` e o atalho dela em `~/.local/share/applications/local.dotfiles.Setup.desktop` (só se você pedir), `~/.gitconfig` e `~/.ssh`.
+- **No `$HOME`**: `~/Dev`, `~/.oh-my-zsh`, `~/.zshrc` (com backup), `~/.local/share/fonts/NerdFonts`, temas em `~/.themes` e `~/.local/share/icons`, extensões em `~/.local/share/gnome-shell/extensions`, `~/.config/burn-my-windows`, cópias dos papéis de parede em `~/.local/share/backgrounds`, `~/.cargo`, `~/.rustup`, `~/.local/share/fnm`, `~/.local/share/pnpm`, Claude Code em `~/.local/bin/claude` e `~/.local/share/claude`, Antigravity em `~/.local/bin/agy`, Antigravity IDE em `~/.local/share/antigravity-ide` (comando `~/.local/bin/antigravity-ide` e atalho `~/.local/share/applications/antigravity-ide.desktop`), logs em `~/.local/state/dotfiles/logs`, versões registradas em `~/.local/state/dotfiles/versions`, preferência de tema da interface gráfica em `~/.config/dotfiles/gui.ini` e o atalho dela em `~/.local/share/applications/local.dotfiles.Setup.desktop` (só se você pedir), `~/.gitconfig` e `~/.ssh`.
 
 ## Solução de problemas
 - **"No graphical display found"** ou **"The graphical interface needs GTK 4, libadwaita and VTE"** (`--gui`): rode de dentro da sessão gráfica e instale o que a mensagem indicar; o menu do terminal (`./app.sh`) faz o mesmo.

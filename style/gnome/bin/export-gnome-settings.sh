@@ -248,7 +248,7 @@ user_installed_extension() {
     echo "#   (no source)              -> extensions.gnome.org"
     echo "#   gnome-shell-extension-*  -> Fedora package on dnf (extensions.gnome.org on apt)"
     echo "#   git:<repo>               -> GitHub repo (built via ./build.sh install or make install;"
-    echo "#                               cloned by 01 into ~/dev/linux_projects/gnome/extensions/<repo>,"
+    echo "#                               cloned by 01 into ~/Dev/linux_projects/gnome/extensions/<repo>,"
     echo "#                               or cloned temporarily by 11 if the local clone is missing)"
     echo "# \"disabled\" ones are installed but stay off (org/gnome/shell in dconf/shell.ini decides"
     echo "# what is enabled); their settings are exported as well."

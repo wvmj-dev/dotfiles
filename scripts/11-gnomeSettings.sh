@@ -68,12 +68,12 @@ metadata_version() {
 }
 
 # Personal extensions (marked as "git:<repo>" in style/gnome/extensions.txt): built with
-# './build.sh install' (or 'make install') from the local clone (~/dev or ~/Dev) when
+# './build.sh install' (or 'make install') from the local clone (~/Dev or ~/dev) when
 # present, or from a temporary shallow GitHub clone when missing (so module 11 works on its
 # own without running module 01 first).
 find_local_extension_clone() {
     local repo=$1 base
-    for base in "$HOME/dev/linux_projects/gnome/extensions" "$HOME/Dev/linux_projects/gnome/extensions"; do
+    for base in "$HOME/Dev/linux_projects/gnome/extensions" "$HOME/dev/linux_projects/gnome/extensions"; do
         if [ -f "$base/$repo/build.sh" ] || [ -f "$base/$repo/Makefile" ]; then
             printf '%s\n' "$base/$repo"
             return 0

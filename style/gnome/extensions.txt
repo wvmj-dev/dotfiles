@@ -4,7 +4,7 @@
 #   (no source)              -> extensions.gnome.org
 #   gnome-shell-extension-*  -> Fedora package on dnf (extensions.gnome.org on apt)
 #   git:<repo>               -> GitHub repo (built via ./build.sh install or make install;
-#                               cloned by 01 into ~/dev/linux_projects/gnome/extensions/<repo>,
+#                               cloned by 01 into ~/Dev/linux_projects/gnome/extensions/<repo>,
 #                               or cloned temporarily by 11 if the local clone is missing)
 # "disabled" ones are installed but stay off (org/gnome/shell in dconf/shell.ini decides
 # what is enabled); their settings are exported as well.

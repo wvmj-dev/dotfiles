@@ -11,11 +11,11 @@ load_env
 print_header "Setting up Dev folder structure"
 
 # ─── Directory structure ──────────────────────────────────────────────────────
-mkdir -p "$HOME/dev/linux_projects/gnome/extensions"
-mkdir -p "$HOME/dev/linux_projects/gnome/grub2"
-mkdir -p "$HOME/dev/linux_projects/gnome/plymouth"
-mkdir -p "$HOME/dev/personal_projects"
-mkdir -p "$HOME/dev/college_projects"
+mkdir -p "$HOME/Dev/linux_projects/gnome/extensions"
+mkdir -p "$HOME/Dev/linux_projects/gnome/grub2"
+mkdir -p "$HOME/Dev/linux_projects/gnome/plymouth"
+mkdir -p "$HOME/Dev/personal_projects"
+mkdir -p "$HOME/Dev/college_projects"
 
 echo -e "${C_GREEN}Folders created.${C_RESET}"
 
@@ -38,7 +38,7 @@ if gnome_only "your own GNOME extension repositories"; then
             if [[ "$source_spec" == git:* ]]; then
                 repo="${source_spec#git:}"
                 if [[ "$repo" =~ ^[A-Za-z0-9._-]+$ ]]; then
-                    forks["$repo"]="$HOME/dev/linux_projects/gnome/extensions/$repo"
+                    forks["$repo"]="$HOME/Dev/linux_projects/gnome/extensions/$repo"
                 fi
             fi
         done < "$EXTENSIONS_FILE"
